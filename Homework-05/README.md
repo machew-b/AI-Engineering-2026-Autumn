@@ -1,6 +1,4 @@
-# Homework 5 (Lecture 5): Answer by Searching the Lecture Materials, Advanced level
-
-Course: AI Engineering Practice Course 2026 (Matsuo-Iwasawa Lab, UTokyo). Deadline: Nov 23, 2026 (from the top-level README).
+# Homework 5: Foundation Models and Data
 
 Level: **Advanced**. The task is to improve Tree, Graph or a combination, pick target questions, and compare with basic RAG on the same ones.
 I built **Graph v2**: the course Graph's entry points and edges, with candidates ranked by the question, a text budget, and one-line previews
