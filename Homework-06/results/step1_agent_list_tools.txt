@@ -1,0 +1,8 @@
+$ uv run python -m app.agent --list-tools
+Tools visible to the model: 1
+
+[search_materials]
+  Search the main materials for Lectures 01–03 and return relevant page text, titles, and page numbers.
+  
+  Use query to specify what you want to look up.
+  Arguments: {"query": {"type": "string"}}

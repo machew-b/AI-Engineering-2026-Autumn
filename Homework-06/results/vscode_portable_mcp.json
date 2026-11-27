@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "glossary": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "python", "-m", "app.mcp_server"],
+      "tools": ["*"]
+    },
+    "fetch": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["mcp-server-fetch==2026.11.11", "--no-readability-js"],
+      "tools": ["*"]
+    },
+    "aws": {
+      "type": "http",
+      "url": "https://knowledge-mcp.global.api.aws",
+      "tools": ["*"]
+    }
+  }
+}

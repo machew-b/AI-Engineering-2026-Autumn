@@ -1,0 +1,10 @@
+$ uv run python -m app.mcp_agent --list-tools
+[server] glossary: starting with command (uv run python -m app.mcp_server)
+Tools visible to the model: 1
+
+[glossary_search_glossary]
+  Search the course glossary and return definitions and the sessions that cover the terms.
+  
+  Use before answering about AI engineering terms or words specific to this course (AIE2026).
+  Put only one term to look up in query (for example, "LoRA").
+  Arguments: {"query": {"title": "Query", "type": "string"}}

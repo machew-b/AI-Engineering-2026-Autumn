@@ -1,0 +1,146 @@
+# Lecture 6 Answer
+
+Course: AI Engineering Practice Course 2026 (Matsuo-Iwasawa Lab, UTokyo)
+Submission: this repository (`machew-b/AI-Engineering-2026-Autumn`), folder `Homework-06`
+Level attempted: **Advanced**
+
+## Status of this submission
+
+The work is split like this, so that nothing is claimed that was not run:
+
+- **Run by Claude (an AI assistant) in a sandbox with no Gemini key and a restricted network:** STEP 1 (both `--list-tools` commands), the course's
+  21 offline tests, and the config check in the Homework section (`results/config_compat_check.py`). It also read the three official VS Code pages
+  for the Advanced level and wrote the comparison below.
+- **To be run by me on my own machine with my Gemini key and normal network access:** STEP 2, STEP 3 and STEP 4. They need the model, PyPI (for `uvx`) and the AWS
+  server, and none was reachable from the sandbox. Every place that is waiting for my output starts with the marker `TODO` followed by `(live)`
+  and is replaced with my own output; the README of this folder says how to check that none is left.
+- **To be done by me:** re-opening the three VS Code pages myself (see "Use of AI tools" at the end).
+
+## Exercise
+
+The exercise: list the tools of my own glossary MCP server (STEP 1), ask the agent a question and read its tool call (STEP 2), add a published server by
+command (`fetch`, STEP 3), and connect to a remote server by URL (AWS Knowledge, STEP 4). The Preparation and STEP 5 of the slides (Sync fork, the `lec06`
+branch, the pull request, stopping Codespaces) do not apply here: this repository is a standalone repo and the work is submitted from `main`, as in
+Homeworks 1 to 5. I ran the exercise in a separate clone of the course repo (`matsuolab/lecture-ai-engineering-2026-en`; STEP 1 was run at commit `d2253a3`, "Translate updated
+Lecture 06 MCP exercises") and copied the output files into [`results/`](./results). The materials in the course repo are in English.
+
+- **Tool name in STEP 1:** `glossary_search_glossary`. `app.agent --list-tools` (the agent of Lecture 5) shows one tool, `search_materials`; `app.mcp_agent --list-tools`
+  shows one tool from one server. Both ran without an API key (`results/step1_agent_list_tools.txt`, `results/step1_mcp_agent_list_tools.txt`).
+  The first line of the second command was `[server] glossary: starting with command (uv run python -m app.mcp_server)`. The name is the config key
+  `glossary`, an underscore, and the function name `search_glossary` from `app/tools.py`. The description and the argument schema
+  (`{"query": {"title": "Query", "type": "string"}}`) are the function's docstring and type hint, unchanged.
+- **STEP 2 [tool call]:** `TODO(live)` paste the original `[tool call]` line of `uv run python -m app.mcp_agent --trace "What are the three homework levels in the AIE2026 course?"`.
+  Also write down: the `[tool return]` line, and the `[usage]` line (the slides say to expect at least two model responses).
+- **STEP 3 [tool call]:** `TODO(live)` paste the `[tool call]` line with `fetch_fetch` and its URL (after adding `fetch` to `app/mcp_servers.json`).
+- **STEP 4 [tool call]:** `TODO(live)` paste the `[tool call]` line with the `aws_` tool as displayed (after adding `aws`).
+- **Observations and questions:**
+  - Offline (done): the prefix `glossary_` in the tool name is added by the agent, not by the server. In `app/mcp_agent.py` each server is wrapped with
+    `.prefixed(name)` using the key from the config file. So the same tool on two servers would stay distinguishable, and renaming the key renames the tool the model sees.
+  - Offline (done): `app/mcp_servers.json` is read only by `app/mcp_agent.py`, which starts a `command` entry as a subprocess over stdio and connects to a `url` entry over the network
+    (`describe_servers` prints which one it is). Nothing asks me before a command starts. That makes the slides' "what to check before adding external tools" the only guard: a line added to the file is code that runs.
+  - Live: `TODO(live)` what the model did in STEP 2 to STEP 4 (did it call the tool at once, how many model responses, did `fetch` need the instruction line the troubleshooting table mentions, did the AWS call fail or hit a rate limit).
+  - Provider check (from the course text, not independently verified by me): the slides give the MCP repository as the provider of `fetch` and AWS as the provider of AWS Knowledge, and say the `fetch`
+    README documents the risk of reaching internal addresses (the defaults skip private addresses and respect `robots.txt`). A remote server such as AWS receives the tool inputs. I did not read either README myself.
+    `TODO(live)` if you read them, say so here.
+
+## Homework
+
+- **Level attempted:** Advanced (choose software I use, read its official documentation on how MCP servers are configured, and compare it with `app/mcp_servers.json`).
+  The Homework 1 to 5 rule applies: Advanced is the level for every homework. Basic (publish `get_lecture_summary`) and Implementation (add a tool of my own) were not done; the slides ask for at least one level.
+- **Software chosen:** **VS Code** (with its Copilot agent), the editor I use for this course. The slides name it as the fallback if no other tool is used.
+- **Date checked:** **November 27, 2026.**
+- **Official documentation read** (the Markdown versions of the pages; the same paths without `.md` are the HTML pages):
+  1. https://code.visualstudio.com/docs/agents/reference/mcp-configuration.md (MCP configuration reference: files, fields, formats)
+  2. https://code.visualstudio.com/docs/agent-customization/mcp-servers.md (Add and use MCP servers in VS Code)
+  3. https://code.visualstudio.com/docs/agents/run/manage-mcp-servers.md (Manage and troubleshoot MCP servers: scope, remote, trust)
+
+### What I did
+
+1. Read the three pages above in full, and the course side: `app/mcp_servers.json` and the code that reads it (`read_config`, `load_mcp_servers`, `describe_servers` in `app/mcp_agent.py`), because the
+   comparison depends on which fields the course agent actually uses, not only on which fields appear in the file.
+2. Answered the four research questions of the slides (where, command, URL, scope) and wrote down the other differences I found.
+3. Wrote the same three servers (`glossary`, `fetch`, `aws`) of the course's STEP 4 file in VS Code's two formats, to check that the mapping is complete:
+   [`results/vscode_portable_mcp.json`](./results/vscode_portable_mcp.json) and [`results/vscode_editor_mcp.json`](./results/vscode_editor_mcp.json).
+4. Fed those files to the course's own reader to see which shapes it accepts (`results/config_compat_check.py`, output in `results/config_compat_check.txt`).
+
+### Results
+
+#### The four questions of the slides
+
+| Question | Course `app/mcp_servers.json` | VS Code (docs of November 27, 2026) |
+|---|---|---|
+| **Where is it written?** | One file in the repo, `app/mcp_servers.json`. The path is fixed in the code (`MCP_CONFIG` in `app/mcp_agent.py`), so only this agent reads it. | Two native files that both use a top-level `mcpServers` object: `.mcp.json` at the workspace root (shared through source control), and `$COPILOT_HOME/mcp-config.json`, or `~/.copilot/mcp-config.json` when that variable is unset (personal). Servers are added in the UI (Chat: Open Customizations, MCP Servers, Add Server), with the command **MCP: Add Server**, or by editing the file. Older, editor-managed files: `.vscode/mcp.json` and the user-profile `mcp.json` (command **MCP: Open User Configuration**), which use a top-level `servers` object. `code --add-mcp '{...}'` writes to the profile file. |
+| **Server started by a command?** | `"command": "uv"` with `"args": [...]` and an optional `"env"`. There is no `type` field: the code treats an entry as stdio when it has no `url`. | The same `command`, `args` and `env`, plus `"type": "stdio"` and an optional `cwd` (the portable reference lists `type` as applying to all servers, and every example has it; the editor-managed format lists it as required). |
+| **Server connected by a URL?** | `"url": "https://..."` and nothing else. The code passes only the URL on. | `"type": "http"` (Streamable HTTP, preferred) or `"sse"` (legacy), plus `"url"`, optional `headers`, and `oauthClientId` for a pre-registered OAuth client. |
+| **Where does it apply?** | That one checkout of the repo. There is no user-level file and no merging. | Project: workspace-root `.mcp.json` (and the old `.vscode/mcp.json`). All projects: `~/.copilot/mcp-config.json` and the profile `mcp.json`. For a remote window or Dev Container the file is read on the host where the harness runs, and the local Copilot user file is not forwarded there. |
+
+#### Other differences found
+
+| Topic | Course | VS Code |
+|---|---|---|
+| Choosing the transport | by which key exists (`url` or `command`) | by `type` (`stdio`, `http`, `sse`) |
+| Which tools reach the model | all tools of every listed server | the `tools` list per server (`["*"]` = all; names limit it). This does not bypass approvals. |
+| Secrets | whatever is written in `env`, passed on as written (I did not test whether `${NAME}` is expanded) | `${NAME}` and `${NAME:-default}` in the portable format; `${input:...}` prompts, `envFile` and `inputs` only in the editor-managed format. The docs say not to commit tokens. |
+| Working directory | not read (`cwd` is not passed to the subprocess); `uv run python -m app.mcp_server` presumably works because the agent runs from the repo root and the subprocess inherits it | `cwd` field (in the Copilot user configuration form; the workspace-root form does not offer it) |
+| Request headers for a URL server | not read, so a server that needs a token header cannot be used | `headers` |
+| Server name | the key is also the prefix of every tool name (`glossary_search_glossary`) | the key is the server's name; the docs ask for a unique, descriptive name, camelCase if several words. The pages I read do not say how tool names are built from it. |
+| Trust | none: every `command` in the file is started when the agent runs | Workspace Trust covers `.mcp.json` and `.vscode/mcp.json`: restricted mode blocks them; in a trusted workspace they start without a separate prompt, also after the file changes. Other sources can prompt. |
+| Turning a server off | delete or edit the entry | enable or disable per scope without editing the shared file; stop, restart, show output |
+| Extras | none | sandboxing and development mode (editor-managed format only), input prompts, OAuth, automatic discovery of Claude Desktop, Cursor, Windsurf and Copilot CLI configs (off by default except Copilot CLI) |
+
+#### The same servers in VS Code's two formats
+
+Portable format, saved as `.mcp.json` at the workspace root (`results/vscode_portable_mcp.json`). Only `type` and `tools` are new compared with the course file:
+
+```json
+{
+  "mcpServers": {
+    "glossary": { "type": "stdio", "command": "uv", "args": ["run", "python", "-m", "app.mcp_server"], "tools": ["*"] },
+    "fetch": { "type": "stdio", "command": "uvx", "args": ["mcp-server-fetch==2026.11.11", "--no-readability-js"], "tools": ["*"] },
+    "aws": { "type": "http", "url": "https://knowledge-mcp.global.api.aws", "tools": ["*"] }
+  }
+}
+```
+
+Editor-managed format, `.vscode/mcp.json` (`results/vscode_editor_mcp.json`): the same entries under `"servers"` instead of `"mcpServers"`, with `type` on every entry and no `tools`.
+The docs mark this format as the deprecated Local harness's, which new Copilot configurations should not use. I did not open these files in VS Code (see Limitations).
+
+#### What the course's own reader accepts (run in the sandbox, `results/config_compat_check.txt`)
+
+| File given to `app/mcp_agent.py` | Result |
+|---|---|
+| Course format after STEP 4 | 3 servers described: `glossary` and `fetch` as commands, `aws` as a URL |
+| VS Code portable format (with `type` and `tools`) | the same 3 servers described, identical lines; the extra fields are ignored |
+| VS Code portable format, glossary entry only, through `--list-tools` logic | the server started and listed `glossary_search_glossary` with the same description and schema as in STEP 1 |
+| VS Code editor-managed format (`servers`) | `ConfigError: Missing "mcpServers"` |
+
+The course's 21 offline tests also passed (`results/pytest_course_tests.txt`; the clone was not changed).
+
+### Observations and questions
+
+- **The course file is already almost VS Code's portable format.** The top-level key, `command`, `args`, `env` and `url` are the same, and only `type` (and the optional `tools`) is missing. The file in the course code is described there as the format used by Claude Desktop and Cursor,
+  and the VS Code docs list both as applications whose configuration it can discover, so `mcpServers` looks like the shared shape and VS Code's own `servers` format is the outlier (now marked deprecated). The check above agrees: the portable file loads in the course agent and the editor-managed one does not.
+- **One server, one config per client.** `uv run python -m app.mcp_server` can be started by the course agent and by VS Code from the same code. Only the small config file differs per client. This is the lecture's point that the tool is written once on the server side and each client decides how to start it.
+- **What the course agent leaves out is what makes a config safe to share.** It has no `tools` allowlist, no secret references, no `headers` and no `cwd`, and it asks nothing before starting a command. That is fine for a learning repo and for servers whose origin I verified,
+  but it is why the slides' provider-and-risk check matters. In VS Code the control is Workspace Trust, which covers the whole workspace's MCP config at once. By my reading of the docs, a pull that changes `.mcp.json` in a trusted workspace can start a new command without another prompt, so diffs to that file deserve the same review as code (this is my inference from the quoted trust rule, not something the docs say in these words).
+- **The documentation moved while I was reading it.** The search results for the same topic returned pages under `docs/copilot/...` whose excerpts present `.vscode/mcp.json` with `servers` as the main file, and the current pages under `docs/agents/...` and `docs/agent-customization/...` call it deprecated
+  and recommend `.mcp.json` and `~/.copilot/mcp-config.json`. I opened only the current pages in full; the older text I saw only as search excerpts. If I had compared against the first format I found, my table would have been wrong, which is why the slides ask for the date and the URL.
+- **Questions:**
+  1. The docs say `.mcp.json` is read by the Copilot harness directly, but I did not find what its default working directory is. Does `uv run python -m app.mcp_server` work from a workspace-root `.mcp.json` without `cwd`?
+  2. How does VS Code name a tool when two servers expose the same tool name? The course solves it with the `glossary_` prefix, and the pages I read are silent on it.
+  3. Would a small extension of the course reader (pass `cwd` and `headers`, honor `tools`) be worth it? It would make the course file as expressive as VS Code's portable format. I did not try it.
+
+### Limitations
+
+- I read the documentation and ran only the course side. I did **not** run the translated files in VS Code, so "the portable file works in VS Code" is what the docs say, not something I observed. The only thing run is the course's reader on those files.
+- `tools: ["*"]` and `type` are ignored by the course reader by reading its code (`read_config` and `load_mcp_servers` use only `command`, `args`, `env` and `url`). The offline check has one tool, so it could not show a filter working or not working.
+- The `fetch` and `aws` entries were only parsed (described), never started: the sandbox could not download from PyPI or reach AWS.
+- I did not check the VS Code docs for a second client (Claude Code, Codex or Gemini CLI). One piece of software was enough for the level.
+- The docs are for the Copilot harness and the deprecated Local harness of the VS Code version on the date above. Other versions, and the extensions I saw in the search results, may differ.
+
+### Use of AI tools
+
+Claude (an AI assistant) read the three VS Code pages and the course code, wrote the comparison, the two translated config files and the check script, ran STEP 1, the 21 tests and the config check in a sandbox without a Gemini key, and drafted this file.
+It did not run STEP 2 to STEP 4 and did not open anything in VS Code. What I confirmed myself: `TODO(live)` write the date and what you re-checked yourself, for example "On <date> I re-opened the three pages and confirmed that the file names, the `mcpServers` and `servers` keys,
+the `type` values and the trust rule match the tables above, and I ran STEP 2 to STEP 4 and pasted my own output". Until that line is written, treat the VS Code columns as an AI's reading of the pages on November 27, 2026.
+The pages were summarized in my own words; none of their text is copied here beyond field names and short JSON examples.
