@@ -4,18 +4,7 @@ Level chosen: **Advanced** (choose software I use, read its official documentati
 the exercise's `app/mcp_servers.json`; no code is written for the level). The software is **VS Code**, and the documentation was checked on **November 27 and 28, 2026** (the second time against the full text of the pages).
 The in-class exercise (list the tools of the glossary MCP server, ask the agent a question, add the `fetch` server by command, connect to the AWS server by URL) is recorded in the Exercise section.
 
-The write-up is in [`answer.md`](./answer.md): the `Exercise` section and the `Homework` section.
-
-## Status
-
-| Part | State |
-|---|---|
-| Advanced homework (VS Code vs `app/mcp_servers.json`) | Done: research, two translated config files, offline check of the course's reader |
-| Exercise STEP 1 | Done and recorded (offline, no key) |
-| Exercise STEP 2, STEP 3, STEP 4 | Done and recorded (run on my machine on November 27, 2026, one run each, model `gemini-3.1-flash-lite`) |
-| My own re-check of the VS Code pages | Done on November 28, 2026 (full text of the three pages compared with the tables; corrections listed in `answer.md`, "What I did", step 5) |
-
-The row for this homework in the top-level README can be changed from `In Progress` to `Finished` once the files below are pushed.
+The write-up is in [`answer.md`](./answer.md), including the `Exercise` section and the `Homework` section.
 
 ## What is in this folder
 
