@@ -1,0 +1,69 @@
+Live runs of Exercise STEP 2 to STEP 4, run by me on my own machine (Windows PowerShell) on November 27, 2026.
+Model for all three runs: gemini-3.1-flash-lite (AIE_MODEL set after the default gemini-3.5-flash-lite answered "The model is busy (503)").
+Trimmed: the pydantic-ai startup banner and the full tool descriptions are left out (the descriptions are what `--list-tools` prints).
+STEP 2 was transcribed from a screenshot of the terminal, STEP 3 and STEP 4 from the pasted text. Every line kept is copied as shown.
+
+======== STEP 2: glossary server only (app/mcp_servers.json with one server) ========
+$ uv run python -m app.mcp_agent --trace "What are the three homework levels in the AIE2026 course?"
+[server] glossary: starting with command (uv run python -m app.mcp_server)
+[model] gemini-3.1-flash-lite
+[tools] MCP servers (app\mcp_servers.json)
+(answer ends with: "Lecture 1")
+
+--- trace ---
+[tool call]   glossary_search_glossary({'query': 'homework levels'})
+[tool return] glossary_search_glossary -> [{"term": "3 homework levels", "lecture": 1, "definition": "The structure of AIE2026 homework. There are three levels: \…
+[usage] input 615 tokens / output 122 tokens / model responses 2
+
+======== STEP 3: glossary + fetch ========
+$ uv run python -m app.mcp_agent --list-tools
+[server] glossary: starting with command (uv run python -m app.mcp_server)
+[server] fetch: starting with command (uvx mcp-server-fetch==2026.11.11 --no-readability-js)
+Tools visible to the model: 2
+[glossary_search_glossary]
+[fetch_fetch]
+
+$ uv run python -m app.mcp_agent --trace "Summarize the opening of https://modelcontextprotocol.io/ in three lines of English."
+[server] glossary: starting with command (uv run python -m app.mcp_server)
+[server] fetch: starting with command (uvx mcp-server-fetch==2026.11.11 --no-readability-js)
+[model] gemini-3.1-flash-lite
+[tools] MCP servers (app\mcp_servers.json)
+The Model Context Protocol (MCP) is an open-source standard designed to connect AI applications to external data sources, tools, and workflows. Acting like a "USB-C port for AI," it provides a universal way for models to securely interact with various systems and information. This standardization reduces development complexity and allows AI agents to perform more sophisticated tasks across different environments.
+
+Lecture 1
+
+--- trace ---
+[tool call]   fetch_fetch({'url': 'https://modelcontextprotocol.io/'})
+[tool return] fetch_fetch -> Contents of https://modelcontextprotocol.io/:
+> ## Documentation Index
+> Fetch the complete documentation index at: http…
+[usage] input 2,136 tokens / output 100 tokens / model responses 2
+
+======== STEP 4: glossary + fetch + aws (app/mcp_servers.json copied from results/mcp_servers_final.json) ========
+$ uv run python -m app.mcp_agent --list-tools
+[server] glossary: starting with command (uv run python -m app.mcp_server)
+[server] fetch: starting with command (uvx mcp-server-fetch==2026.11.11 --no-readability-js)
+[server] aws: connecting to URL (https://knowledge-mcp.global.api.aws)
+Tools visible to the model: 7
+[glossary_search_glossary]
+[fetch_fetch]
+[aws_aws___read_documentation]
+[aws_aws___search_documentation]
+[aws_aws___list_regions]
+[aws_aws___get_regional_availability]
+[aws_aws___retrieve_skill]
+
+$ uv run python -m app.mcp_agent --trace "Search the AWS documentation and explain Amazon S3 versioning in two lines."
+[server] glossary: starting with command (uv run python -m app.mcp_server)
+[server] fetch: starting with command (uvx mcp-server-fetch==2026.11.11 --no-readability-js)
+[server] aws: connecting to URL (https://knowledge-mcp.global.api.aws)
+[model] gemini-3.1-flash-lite
+[tools] MCP servers (app\mcp_servers.json)
+Amazon S3 versioning allows you to store and retrieve multiple variants of the same object within a bucket by assigning a unique version ID to each. It acts as a safety mechanism by preserving previous versions when objects are overwritten or deleted, facilitating easy recovery from accidents.
+
+(Lecture 5)
+
+--- trace ---
+[tool call]   aws_aws___search_documentation({'search_phrase': 'what is Amazon S3 versioning', 'topics': ['general']})
+[tool return] aws_aws___search_documentation -> {'content': {'result': [{'rank_order': 1, 'title': 'Amazon S3 FAQs', 'context': '#### What is Versioning?\n\nVersioning …
+[usage] input 6,290 tokens / output 92 tokens / model responses 2

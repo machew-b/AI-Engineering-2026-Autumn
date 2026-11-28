@@ -12,10 +12,10 @@ The write-up is in [`answer.md`](./answer.md): the `Exercise` section and the `H
 |---|---|
 | Advanced homework (VS Code vs `app/mcp_servers.json`) | Done: research, two translated config files, offline check of the course's reader |
 | Exercise STEP 1 | Done and recorded (offline, no key) |
-| Exercise STEP 2, STEP 3, STEP 4 | **Waiting for my live runs** (need the Gemini key, PyPI and the AWS server); marked in `answer.md` |
-| My own re-check of the VS Code pages | **Waiting**, see "To finish" below |
+| Exercise STEP 2, STEP 3, STEP 4 | Done and recorded (run on my machine on November 27, 2026, one run each, model `gemini-3.1-flash-lite`) |
+| My own re-check of the VS Code pages | **Waiting**: the one `TODO(live)` left in `answer.md`, see "To finish" below |
 
-The row for this homework in the top-level README stays `In Progress` until the last two rows are done.
+The row for this homework in the top-level README stays `In Progress` until the last row is done.
 
 ## What is in this folder
 
@@ -25,7 +25,8 @@ The row for this homework in the top-level README stays `In Progress` until the 
 | `results/step1_agent_list_tools.txt` | STEP 1, `app.agent --list-tools` (the Lecture 5 agent: one tool) |
 | `results/step1_mcp_agent_list_tools.txt` | STEP 1, `app.mcp_agent --list-tools` (the glossary server: `glossary_search_glossary`) |
 | `results/pytest_course_tests.txt` | The course's 21 offline tests, all passed, in an unchanged clone |
-| `results/mcp_servers_final.json` | The course's `app/mcp_servers.json` after STEP 4, as the exercise gives it (replace it with your own file after STEP 4) |
+| `results/live_runs.txt` | STEP 2 to STEP 4 live output (trimmed: banner and full tool descriptions left out) |
+| `results/mcp_servers_final.json` | The `app/mcp_servers.json` used for STEP 4 (copied into the course clone, so it is the file that ran) |
 | `results/vscode_portable_mcp.json` | The same three servers as a VS Code portable `.mcp.json` (top-level `mcpServers`) |
 | `results/vscode_editor_mcp.json` | The same three servers in VS Code's older editor-managed `.vscode/mcp.json` (top-level `servers`) |
 | `results/config_compat_check.py` | Offline check: which of the three files the course's own reader accepts |
@@ -48,34 +49,17 @@ uv run pytest -q                                                   # 21 passed
 uv run python <path to Homework-06>/results/config_compat_check.py # run from the root of the course clone
 ```
 
-## To finish (my live steps)
+## To finish
 
-Run these in the course clone with the Gemini key set only as an environment variable in the terminal (not in a file). On Windows use `uv run python -m ...` as in
-Homework 04, and put each command on one line. If the default model answers "model is busy (503)", set `AIE_MODEL=gemini-3.1-flash-lite` for the run and say so in `answer.md`.
+Only my own check of the documentation is left.
 
-```powershell
-# STEP 2
-uv run python -m app.mcp_agent --trace "What are the three homework levels in the AIE2026 course?"
-
-# STEP 3: add the "fetch" entry from the exercise to app/mcp_servers.json (the entry is also in results/mcp_servers_final.json), then
-uv run python -m app.mcp_agent --list-tools
-uv run python -m app.mcp_agent --trace "Summarize the opening of https://modelcontextprotocol.io/ in three lines of English."
-
-# STEP 4: add the "aws" entry from the exercise to app/mcp_servers.json (also in results/mcp_servers_final.json), then
-uv run python -m app.mcp_agent --list-tools
-uv run python -m app.mcp_agent --trace "Search the AWS documentation and explain Amazon S3 versioning in two lines."
-```
-
-1. Paste the original `[tool call]` lines (and the `[tool return]` and `[usage]` lines for STEP 2) into the Exercise section of `answer.md`, replacing each `TODO` + `(live)` line.
-   If STEP 4 fails (wrong URL, rate limit), submit what is done and say so; the slides allow that.
-2. Copy your final `app/mcp_servers.json` over `results/mcp_servers_final.json`, then run the config check again and replace `results/config_compat_check.txt` with its output.
-3. Re-open the three VS Code pages listed in `answer.md` and check the file names, the `mcpServers` and `servers` keys, the `type` values and the trust rule against the tables. Write what you checked, and the date, in "Use of AI tools". If a page has changed, change the table and the date.
-4. Check that no placeholder is left: `grep -n "TODO(live)" answer.md` (PowerShell: `Select-String "TODO\(live\)" answer.md`) must print nothing.
-5. Change Homework 06 in the top-level README from `In Progress` to `Finished`, and commit to `main`.
+1. Re-open the three VS Code pages listed in `answer.md` and check the file names, the `mcpServers` and `servers` keys, the `type` values and the trust rule against the tables. Write what you checked, and the date, in "Use of AI tools", replacing the `TODO(live)` line. If a page has changed, change the table and the date.
+2. Check that no placeholder is left: `Select-String "TODO\(live\)" answer.md` (bash: `grep -n "TODO(live)" answer.md`) must print nothing.
+3. Change Homework 06 in the top-level README from `In Progress` to `Finished`, and commit to `main`.
 
 ## Research for the Advanced level
 
 Three official VS Code pages (MCP configuration reference, Add and use MCP servers, Manage and troubleshoot MCP servers) read on November 27, 2026, and the course's
 reader of the configuration file (`app/mcp_agent.py`). The URLs are in `answer.md`. The main finding: the course file already has VS Code's portable `.mcp.json` shape
 (top-level `mcpServers`, `command`, `args`, `env`, `url`) and lacks only `type` and the optional `tools`; VS Code's own `servers` format is now documented as deprecated.
-Not done: running the translated files in VS Code, and starting the `fetch` and `aws` servers from the sandbox (no PyPI or AWS access there).
+Not done: running the translated files in VS Code. The live exercise runs went through the course agent only.

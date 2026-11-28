@@ -11,37 +11,55 @@ The work is split like this, so that nothing is claimed that was not run:
 - **Run by Claude (an AI assistant) in a sandbox with no Gemini key and a restricted network:** STEP 1 (both `--list-tools` commands), the course's
   21 offline tests, and the config check in the Homework section (`results/config_compat_check.py`). It also read the three official VS Code pages
   for the Advanced level and wrote the comparison below.
-- **To be run by me on my own machine with my Gemini key and normal network access:** STEP 2, STEP 3 and STEP 4. They need the model, PyPI (for `uvx`) and the AWS
-  server, and none was reachable from the sandbox. Every place that is waiting for my output starts with the marker `TODO` followed by `(live)`
-  and is replaced with my own output; the README of this folder says how to check that none is left.
-- **To be done by me:** re-opening the three VS Code pages myself (see "Use of AI tools" at the end).
+- **Run by me on my own machine (Windows, PowerShell, my Gemini key) on November 27, 2026:** STEP 2, STEP 3 and STEP 4. I pasted the terminal output into the chat and Claude copied
+  the lines below and into `results/live_runs.txt` and drafted the observations. Each step was run once.
+- **To be done by me:** re-opening the three VS Code pages myself. That is the one place still marked with the marker `TODO` followed by `(live)`, in "Use of AI tools" at the end.
 
 ## Exercise
 
 The exercise: list the tools of my own glossary MCP server (STEP 1), ask the agent a question and read its tool call (STEP 2), add a published server by
 command (`fetch`, STEP 3), and connect to a remote server by URL (AWS Knowledge, STEP 4). The Preparation and STEP 5 of the slides (Sync fork, the `lec06`
 branch, the pull request, stopping Codespaces) do not apply here: this repository is a standalone repo and the work is submitted from `main`, as in
-Homeworks 1 to 5. I ran the exercise in a separate clone of the course repo (`matsuolab/lecture-ai-engineering-2026-en`; STEP 1 was run at commit `d2253a3`, "Translate updated
-Lecture 06 MCP exercises") and copied the output files into [`results/`](./results). The materials in the course repo are in English.
+Homeworks 1 to 5. I ran the exercise in a separate clone of the course repo (`matsuolab/lecture-ai-engineering-2026-en`) and copied the output files into [`results/`](./results).
+STEP 1 was run in the sandbox at commit `d2253a3` ("Translate updated Lecture 06 MCP exercises"); I did not record which commit my own clone was on, but the agent banner shows
+pydantic-ai v2.57.0, the version that `uv sync --frozen` installed from the course's lock file. The materials in the course repo are in English.
+**Model:** the first STEP 2 attempt used the default `gemini-3.5-flash-lite` and stopped with "The model is busy (503)" before any tool call, so I set `AIE_MODEL=gemini-3.1-flash-lite`
+(the course's fallback) and all three runs below used it. The trimmed live output is in [`results/live_runs.txt`](./results/live_runs.txt).
 
 - **Tool name in STEP 1:** `glossary_search_glossary`. `app.agent --list-tools` (the agent of Lecture 5) shows one tool, `search_materials`; `app.mcp_agent --list-tools`
   shows one tool from one server. Both ran without an API key (`results/step1_agent_list_tools.txt`, `results/step1_mcp_agent_list_tools.txt`).
   The first line of the second command was `[server] glossary: starting with command (uv run python -m app.mcp_server)`. The name is the config key
   `glossary`, an underscore, and the function name `search_glossary` from `app/tools.py`. The description and the argument schema
   (`{"query": {"title": "Query", "type": "string"}}`) are the function's docstring and type hint, unchanged.
-- **STEP 2 [tool call]:** `TODO(live)` paste the original `[tool call]` line of `uv run python -m app.mcp_agent --trace "What are the three homework levels in the AIE2026 course?"`.
-  Also write down: the `[tool return]` line, and the `[usage]` line (the slides say to expect at least two model responses).
-- **STEP 3 [tool call]:** `TODO(live)` paste the `[tool call]` line with `fetch_fetch` and its URL (after adding `fetch` to `app/mcp_servers.json`).
-- **STEP 4 [tool call]:** `TODO(live)` paste the `[tool call]` line with the `aws_` tool as displayed (after adding `aws`).
+- **STEP 2 [tool call]:** `glossary_search_glossary({'query': 'homework levels'})`
+  for the question "What are the three homework levels in the AIE2026 course?". `[tool return]`: `glossary_search_glossary -> [{"term": "3 homework levels", "lecture": 1, "definition": "The structure of AIE2026 homework. There are three levels: \...`
+  (the trace cuts the line at 120 characters). `[usage]`: input 615 tokens / output 122 tokens / model responses 2, so the model called the tool in the first response and answered in the second. The answer ended with "Lecture 1".
+  I did not compare the answer's wording of the three levels with the glossary entry.
+- **STEP 3 [tool call]:** `fetch_fetch({'url': 'https://modelcontextprotocol.io/'})` for "Summarize the opening of https://modelcontextprotocol.io/ in three lines of English."
+  `--list-tools` showed `[server] fetch: starting with command (uvx mcp-server-fetch==2026.11.11 --no-readability-js)` and 2 tools (`glossary_search_glossary`, `fetch_fetch`).
+  `[usage]`: input 2,136 tokens / output 100 tokens / model responses 2. The answer was a three-sentence summary of MCP ending with "Lecture 1"; the model made no second fetch.
+- **STEP 4 [tool call]:** `aws_aws___search_documentation({'search_phrase': 'what is Amazon S3 versioning', 'topics': ['general']})`
+  for "Search the AWS documentation and explain Amazon S3 versioning in two lines." `--list-tools` began with the three `[server]` lines, including `[server] aws: connecting to URL (https://knowledge-mcp.global.api.aws)`,
+  and listed 7 tools: `glossary_search_glossary`, `fetch_fetch` and five AWS tools (`aws_aws___read_documentation`, `aws_aws___search_documentation`, `aws_aws___list_regions`, `aws_aws___get_regional_availability`, `aws_aws___retrieve_skill`).
+  `[usage]`: input 6,290 tokens / output 92 tokens / model responses 2. The answer was two sentences from the search result and ended with "(Lecture 5)".
 - **Observations and questions:**
   - Offline (done): the prefix `glossary_` in the tool name is added by the agent, not by the server. In `app/mcp_agent.py` each server is wrapped with
     `.prefixed(name)` using the key from the config file. So the same tool on two servers would stay distinguishable, and renaming the key renames the tool the model sees.
+    The live AWS names show it: `aws_aws___search_documentation` is my key `aws_`, plus the AWS server's own name `aws___search_documentation`.
   - Offline (done): `app/mcp_servers.json` is read only by `app/mcp_agent.py`, which starts a `command` entry as a subprocess over stdio and connects to a `url` entry over the network
     (`describe_servers` prints which one it is). Nothing asks me before a command starts. That makes the slides' "what to check before adding external tools" the only guard: a line added to the file is code that runs.
-  - Live: `TODO(live)` what the model did in STEP 2 to STEP 4 (did it call the tool at once, how many model responses, did `fetch` need the instruction line the troubleshooting table mentions, did the AWS call fail or hit a rate limit).
+  - Live: in all three runs the model chose the right server's tool and called it once, then answered (2 model responses each). It did not need the extra instruction line that the troubleshooting table
+    mentions for `fetch`. With one run each, and the busy default model replaced, this says the setup works, not how reliable the model is.
+  - Live: the tool descriptions come from the provider and reach the model unchanged. The `fetch_fetch` description tells the model that it now has internet access. The AWS descriptions tell the model how to use the results
+    (answer from the search chunks, read a full page only if the chunks lack the content). The model made one search call and never called `aws_aws___read_documentation`, which is consistent with that text, though one run cannot show it was the cause.
+    A description is therefore text written by someone else that steers my agent, the same reason the slides ask me to check the provider first.
+  - Live: the page that `fetch_fetch` returned starts with a line about fetching a documentation index (the trace shows its beginning). That is also third-party text entering the model's context. The model made no second call, so it did not act on it here.
+  - Live: the course `INSTRUCTIONS` tell the agent to end every answer with a lecture number, so the answers about the MCP website and about S3 versioning still end with "Lecture 1" and "(Lecture 5)", though their content did not come from a lecture.
+    I did not check why it chose those numbers; I treat them as an effect of the instruction, not as information.
+  - Live: input tokens were 615, then 2,136, then 6,290 as servers were added. These numbers mix the tool definitions that are sent with every request (7 tools in STEP 4, 1 in STEP 2) with the results (the fetched page, the AWS chunks), so I cannot say
+    how much of the increase is definitions. I could not trim the 4 AWS tools I did not use, because the course file has no `tools` allowlist (see the Homework section).
   - Provider check (from the course text, not independently verified by me): the slides give the MCP repository as the provider of `fetch` and AWS as the provider of AWS Knowledge, and say the `fetch`
     README documents the risk of reaching internal addresses (the defaults skip private addresses and respect `robots.txt`). A remote server such as AWS receives the tool inputs. I did not read either README myself.
-    `TODO(live)` if you read them, say so here.
 
 ## Homework
 
@@ -115,6 +133,7 @@ The docs mark this format as the deprecated Local harness's, which new Copilot c
 | VS Code editor-managed format (`servers`) | `ConfigError: Missing "mcpServers"` |
 
 The course's 21 offline tests also passed (`results/pytest_course_tests.txt`; the clone was not changed).
+On my own machine the same file (`results/mcp_servers_final.json`, copied into `app/mcp_servers.json`) started `glossary` and `fetch` and connected to `aws`, and the agent listed 7 tools (Exercise STEP 4).
 
 ### Observations and questions
 
@@ -122,7 +141,7 @@ The course's 21 offline tests also passed (`results/pytest_course_tests.txt`; th
   and the VS Code docs list both as applications whose configuration it can discover, so `mcpServers` looks like the shared shape and VS Code's own `servers` format is the outlier (now marked deprecated). The check above agrees: the portable file loads in the course agent and the editor-managed one does not.
 - **One server, one config per client.** `uv run python -m app.mcp_server` can be started by the course agent and by VS Code from the same code. Only the small config file differs per client. This is the lecture's point that the tool is written once on the server side and each client decides how to start it.
 - **What the course agent leaves out is what makes a config safe to share.** It has no `tools` allowlist, no secret references, no `headers` and no `cwd`, and it asks nothing before starting a command. That is fine for a learning repo and for servers whose origin I verified,
-  but it is why the slides' provider-and-risk check matters. In VS Code the control is Workspace Trust, which covers the whole workspace's MCP config at once. By my reading of the docs, a pull that changes `.mcp.json` in a trusted workspace can start a new command without another prompt, so diffs to that file deserve the same review as code (this is my inference from the quoted trust rule, not something the docs say in these words).
+  but it is why the slides' provider-and-risk check matters. The live runs showed the cost: the provider-written descriptions of `fetch` and AWS went to the model unchanged, and there was no `tools` list to drop the 4 AWS tools I did not need. In VS Code the control is Workspace Trust, which covers the whole workspace's MCP config at once. By my reading of the docs, a pull that changes `.mcp.json` in a trusted workspace can start a new command without another prompt, so diffs to that file deserve the same review as code (this is my inference from the quoted trust rule, not something the docs say in these words).
 - **The documentation moved while I was reading it.** The search results for the same topic returned pages under `docs/copilot/...` whose excerpts present `.vscode/mcp.json` with `servers` as the main file, and the current pages under `docs/agents/...` and `docs/agent-customization/...` call it deprecated
   and recommend `.mcp.json` and `~/.copilot/mcp-config.json`. I opened only the current pages in full; the older text I saw only as search excerpts. If I had compared against the first format I found, my table would have been wrong, which is why the slides ask for the date and the URL.
 - **Questions:**
@@ -134,13 +153,14 @@ The course's 21 offline tests also passed (`results/pytest_course_tests.txt`; th
 
 - I read the documentation and ran only the course side. I did **not** run the translated files in VS Code, so "the portable file works in VS Code" is what the docs say, not something I observed. The only thing run is the course's reader on those files.
 - `tools: ["*"]` and `type` are ignored by the course reader by reading its code (`read_config` and `load_mcp_servers` use only `command`, `args`, `env` and `url`). The offline check has one tool, so it could not show a filter working or not working.
-- The `fetch` and `aws` entries were only parsed (described), never started: the sandbox could not download from PyPI or reach AWS.
+- In the sandbox the `fetch` and `aws` entries were only parsed (described), never started, because it could not download from PyPI or reach AWS. They were started and used on my machine (Exercise STEP 3 and 4), but through the course agent only, not through VS Code.
 - I did not check the VS Code docs for a second client (Claude Code, Codex or Gemini CLI). One piece of software was enough for the level.
 - The docs are for the Copilot harness and the deprecated Local harness of the VS Code version on the date above. Other versions, and the extensions I saw in the search results, may differ.
 
 ### Use of AI tools
 
 Claude (an AI assistant) read the three VS Code pages and the course code, wrote the comparison, the two translated config files and the check script, ran STEP 1, the 21 tests and the config check in a sandbox without a Gemini key, and drafted this file.
-It did not run STEP 2 to STEP 4 and did not open anything in VS Code. What I confirmed myself: `TODO(live)` write the date and what you re-checked yourself, for example "On <date> I re-opened the three pages and confirmed that the file names, the `mcpServers` and `servers` keys,
-the `type` values and the trust rule match the tables above, and I ran STEP 2 to STEP 4 and pasted my own output". Until that line is written, treat the VS Code columns as an AI's reading of the pages on November 27, 2026.
+I ran STEP 2 to STEP 4 myself on my machine and pasted the output into the chat; Claude copied the lines into this file and `results/live_runs.txt` and drafted the observations about them. It did not open anything in VS Code.
+What I confirmed myself: `TODO(live)` write the date and what you re-checked yourself, for example "On <date> I re-opened the three pages and confirmed that the file names, the `mcpServers` and `servers` keys,
+the `type` values and the trust rule match the tables above". Until that line is written, treat the VS Code columns as an AI's reading of the pages on November 27, 2026.
 The pages were summarized in my own words; none of their text is copied here beyond field names and short JSON examples.
