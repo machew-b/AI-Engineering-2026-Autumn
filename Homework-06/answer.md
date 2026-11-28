@@ -13,7 +13,7 @@ The work is split like this, so that nothing is claimed that was not run:
   for the Advanced level and wrote the comparison below.
 - **Run by me on my own machine (Windows, PowerShell, my Gemini key) on November 27, 2026:** STEP 2, STEP 3 and STEP 4. I pasted the terminal output into the chat and Claude copied
   the lines below and into `results/live_runs.txt` and drafted the observations. Each step was run once.
-- **To be done by me:** re-opening the three VS Code pages myself. That is the one place still marked with the marker `TODO` followed by `(live)`, in "Use of AI tools" at the end.
+- **Done by me on November 28, 2026:** re-opening the three VS Code pages in my browser and copying their full text. Claude compared that text with the tables below and the corrections are listed in "What I did", step 5. No placeholder is left in this file.
 
 ## Exercise
 
@@ -66,7 +66,7 @@ pydantic-ai v2.57.0, the version that `uv sync --frozen` installed from the cour
 - **Level attempted:** Advanced (choose software I use, read its official documentation on how MCP servers are configured, and compare it with `app/mcp_servers.json`).
   The Homework 1 to 5 rule applies: Advanced is the level for every homework. Basic (publish `get_lecture_summary`) and Implementation (add a tool of my own) were not done; the slides ask for at least one level.
 - **Software chosen:** **VS Code** (with its Copilot agent), the editor I use for this course. The slides name it as the fallback if no other tool is used.
-- **Date checked:** **November 27, 2026.**
+- **Date checked:** **November 28, 2026.** I first read the pages on November 27, 2026 (through Claude's tools); on November 28, 2026 I opened them in my browser, copied the full text of all three, and the tables below were checked against that text.
 - **Official documentation read** (the Markdown versions of the pages; the same paths without `.md` are the HTML pages):
   1. https://code.visualstudio.com/docs/agents/reference/mcp-configuration.md (MCP configuration reference: files, fields, formats)
   2. https://code.visualstudio.com/docs/agent-customization/mcp-servers.md (Add and use MCP servers in VS Code)
@@ -80,17 +80,25 @@ pydantic-ai v2.57.0, the version that `uv sync --frozen` installed from the cour
 3. Wrote the same three servers (`glossary`, `fetch`, `aws`) of the course's STEP 4 file in VS Code's two formats, to check that the mapping is complete:
    [`results/vscode_portable_mcp.json`](./results/vscode_portable_mcp.json) and [`results/vscode_editor_mcp.json`](./results/vscode_editor_mcp.json).
 4. Fed those files to the course's own reader to see which shapes it accepts (`results/config_compat_check.py`, output in `results/config_compat_check.txt`).
+5. On November 28, 2026 I re-opened the three pages in my browser, copied their full text, and Claude compared every claim in the tables with it. Everything else matched; these points were wrong or too loose and are now corrected:
+   (a) legacy SSE: the workspace-root form offers only stdio and HTTP, and SSE appears only in the Copilot user form (the field table itself lists `sse` for portable entries);
+   (b) guided setup for the workspace-root `.mcp.json` is behind the experimental setting `chat.mcp.workspaceRootConfig.enabled` (an existing file works regardless);
+   (c) `.vscode/mcp.json` and the profile `mcp.json` are the deprecated Local harness's files and are not read by the Copilot harness directly: eligible entries are forwarded, and entries that use `${input:...}` or `${command:...}` are rejected;
+   (d) per-server sandboxing (not available on Windows), `dev`, `inputs`, `envFile` and `${env:NAME}` exist only in the editor-managed format, and OAuth is a flat `oauthClientId` in the portable format but a nested `oauth` object in the editor format;
+   (e) automatic discovery of other applications' configs is an editor feature of the Local harness, and Copilot sessions read the Copilot CLI config independently of it;
+   (f) the Workspace Trust rule is stated directly by the docs; I had written it as my own inference.
+   The re-check covered the text of the three pages. It did not cover the pages they link to (for example "Tool Names and Context References" and the Copilot CLI MCP guidance).
 
 ### Results
 
 #### The four questions of the slides
 
-| Question | Course `app/mcp_servers.json` | VS Code (docs of November 27, 2026) |
+| Question | Course `app/mcp_servers.json` | VS Code (docs of November 28, 2026) |
 |---|---|---|
-| **Where is it written?** | One file in the repo, `app/mcp_servers.json`. The path is fixed in the code (`MCP_CONFIG` in `app/mcp_agent.py`), so only this agent reads it. | Two native files that both use a top-level `mcpServers` object: `.mcp.json` at the workspace root (shared through source control), and `$COPILOT_HOME/mcp-config.json`, or `~/.copilot/mcp-config.json` when that variable is unset (personal). Servers are added in the UI (Chat: Open Customizations, MCP Servers, Add Server), with the command **MCP: Add Server**, or by editing the file. Older, editor-managed files: `.vscode/mcp.json` and the user-profile `mcp.json` (command **MCP: Open User Configuration**), which use a top-level `servers` object. `code --add-mcp '{...}'` writes to the profile file. |
-| **Server started by a command?** | `"command": "uv"` with `"args": [...]` and an optional `"env"`. There is no `type` field: the code treats an entry as stdio when it has no `url`. | The same `command`, `args` and `env`, plus `"type": "stdio"` and an optional `cwd` (the portable reference lists `type` as applying to all servers, and every example has it; the editor-managed format lists it as required). |
-| **Server connected by a URL?** | `"url": "https://..."` and nothing else. The code passes only the URL on. | `"type": "http"` (Streamable HTTP, preferred) or `"sse"` (legacy), plus `"url"`, optional `headers`, and `oauthClientId` for a pre-registered OAuth client. |
-| **Where does it apply?** | That one checkout of the repo. There is no user-level file and no merging. | Project: workspace-root `.mcp.json` (and the old `.vscode/mcp.json`). All projects: `~/.copilot/mcp-config.json` and the profile `mcp.json`. For a remote window or Dev Container the file is read on the host where the harness runs, and the local Copilot user file is not forwarded there. |
+| **Where is it written?** | One file in the repo, `app/mcp_servers.json`. The path is fixed in the code (`MCP_CONFIG` in `app/mcp_agent.py`), so only this agent reads it. | Two native files that both use a top-level `mcpServers` object: `.mcp.json` at the workspace root (shared through source control), and `$COPILOT_HOME/mcp-config.json`, or `~/.copilot/mcp-config.json` when that variable is unset (personal). Servers are added in the UI (Chat: Open Customizations, MCP Servers, Add Server, then Global > Copilot Global), with the command **MCP: Add Server**, or by editing the file. Guided setup for the workspace-root file is offered only when the experimental setting `chat.mcp.workspaceRootConfig.enabled` is on; an existing `.mcp.json` works regardless. Older, editor-managed files belong to the deprecated Local harness: `.vscode/mcp.json` and the user-profile `mcp.json` (command **MCP: Open User Configuration**), which use a top-level `servers` object. The Copilot harness does not read them directly. `code --add-mcp '{...}'` writes to the profile file. |
+| **Server started by a command?** | `"command": "uv"` with `"args": [...]` and an optional `"env"`. There is no `type` field: the code treats an entry as stdio when it has no `url`. | The same `command`, `args` and `env`, plus `"type": "stdio"` and an optional `cwd` (only the Copilot user form supports it; the portable reference lists `type` as applying to all servers, and every example has it; the editor-managed format lists it as required). |
+| **Server connected by a URL?** | `"url": "https://..."` and nothing else. The code passes only the URL on. | `"type": "http"` (Streamable HTTP, preferred) or `"sse"` (legacy), plus `"url"`, optional `headers`, and `oauthClientId` for a pre-registered OAuth client. The workspace-root form offers only stdio and HTTP; legacy SSE appears only in the Copilot user form. |
+| **Where does it apply?** | That one checkout of the repo. There is no user-level file and no merging. | Project: workspace-root `.mcp.json`. All my workspaces: the Copilot user `mcp-config.json` ("Copilot Global"), shared with compatible Copilot experiences on the same host, including Copilot CLI; it is not synchronized across machines. The old `.vscode/mcp.json` and profile `mcp.json` are read by the Local harness; eligible entries can be forwarded to Copilot, but entries that use `${input:...}` or `${command:...}` are rejected. For a remote window or Dev Container the Copilot user file is read on the host where the harness runs, and the local one is not forwarded there. |
 
 #### Other differences found
 
@@ -98,13 +106,13 @@ pydantic-ai v2.57.0, the version that `uv sync --frozen` installed from the cour
 |---|---|---|
 | Choosing the transport | by which key exists (`url` or `command`) | by `type` (`stdio`, `http`, `sse`) |
 | Which tools reach the model | all tools of every listed server | the `tools` list per server (`["*"]` = all; names limit it). This does not bypass approvals. |
-| Secrets | whatever is written in `env`, passed on as written (I did not test whether `${NAME}` is expanded) | `${NAME}` and `${NAME:-default}` in the portable format; `${input:...}` prompts, `envFile` and `inputs` only in the editor-managed format. The docs say not to commit tokens. |
-| Working directory | not read (`cwd` is not passed to the subprocess); `uv run python -m app.mcp_server` presumably works because the agent runs from the repo root and the subprocess inherits it | `cwd` field (in the Copilot user configuration form; the workspace-root form does not offer it) |
+| Secrets | whatever is written in `env`, passed on as written (I did not test whether `${NAME}` is expanded) | `${NAME}` and `${NAME:-default}` in the portable format; `${env:NAME}`, `${input:...}` prompts, `envFile` and `inputs` only in the editor-managed format. The docs say not to commit tokens. |
+| Working directory | not read (`cwd` is not passed to the subprocess); `uv run python -m app.mcp_server` presumably works because the agent runs from the repo root and the subprocess inherits it | `cwd` field (in the Copilot user configuration form; the workspace-root form does not offer it). In the editor-managed format it defaults to the workspace folder. |
 | Request headers for a URL server | not read, so a server that needs a token header cannot be used | `headers` |
 | Server name | the key is also the prefix of every tool name (`glossary_search_glossary`) | the key is the server's name; the docs ask for a unique, descriptive name, camelCase if several words. The pages I read do not say how tool names are built from it. |
 | Trust | none: every `command` in the file is started when the agent runs | Workspace Trust covers `.mcp.json` and `.vscode/mcp.json`: restricted mode blocks them; in a trusted workspace they start without a separate prompt, also after the file changes. Other sources can prompt. |
 | Turning a server off | delete or edit the entry | enable or disable per scope without editing the shared file; stop, restart, show output |
-| Extras | none | sandboxing and development mode (editor-managed format only), input prompts, OAuth, automatic discovery of Claude Desktop, Cursor, Windsurf and Copilot CLI configs (off by default except Copilot CLI) |
+| Extras | none | per-server sandboxing (macOS and Linux only) and development mode, input prompts and `envFile` (all editor-managed format only; the Copilot harness has a separate sandbox setting), OAuth (flat `oauthClientId` in the portable format, nested `oauth` in the editor format), and the Local harness's automatic discovery of Claude Desktop, Cursor, Windsurf and Copilot CLI configs (off by default except Copilot CLI; Copilot sessions read the CLI config independently) |
 
 #### The same servers in VS Code's two formats
 
@@ -138,15 +146,15 @@ On my own machine the same file (`results/mcp_servers_final.json`, copied into `
 ### Observations and questions
 
 - **The course file is already almost VS Code's portable format.** The top-level key, `command`, `args`, `env` and `url` are the same, and only `type` (and the optional `tools`) is missing. The file in the course code is described there as the format used by Claude Desktop and Cursor,
-  and the VS Code docs list both as applications whose configuration it can discover, so `mcpServers` looks like the shared shape and VS Code's own `servers` format is the outlier (now marked deprecated). The check above agrees: the portable file loads in the course agent and the editor-managed one does not.
+  and the VS Code docs list both as applications whose configuration it can discover, so `mcpServers` looks like the shared shape and VS Code's own `servers` format is the outlier (the deprecated Local harness's format). The page also says the Copilot user file is shared with compatible Copilot experiences on the same host, including Copilot CLI, so the same `mcpServers` shape is used by more than one client. The check above agrees: the portable file loads in the course agent and the editor-managed one does not.
 - **One server, one config per client.** `uv run python -m app.mcp_server` can be started by the course agent and by VS Code from the same code. Only the small config file differs per client. This is the lecture's point that the tool is written once on the server side and each client decides how to start it.
 - **What the course agent leaves out is what makes a config safe to share.** It has no `tools` allowlist, no secret references, no `headers` and no `cwd`, and it asks nothing before starting a command. That is fine for a learning repo and for servers whose origin I verified,
-  but it is why the slides' provider-and-risk check matters. The live runs showed the cost: the provider-written descriptions of `fetch` and AWS went to the model unchanged, and there was no `tools` list to drop the 4 AWS tools I did not need. In VS Code the control is Workspace Trust, which covers the whole workspace's MCP config at once. By my reading of the docs, a pull that changes `.mcp.json` in a trusted workspace can start a new command without another prompt, so diffs to that file deserve the same review as code (this is my inference from the quoted trust rule, not something the docs say in these words).
-- **The documentation moved while I was reading it.** The search results for the same topic returned pages under `docs/copilot/...` whose excerpts present `.vscode/mcp.json` with `servers` as the main file, and the current pages under `docs/agents/...` and `docs/agent-customization/...` call it deprecated
+  but it is why the slides' provider-and-risk check matters. The live runs showed the cost: the provider-written descriptions of `fetch` and AWS went to the model unchanged, and there was no `tools` list to drop the 4 AWS tools I did not need. In VS Code the control is Workspace Trust, which covers the whole workspace's MCP config at once. The docs say that servers in `.mcp.json` can start without a separate prompt in a trusted workspace, including after configuration changes, and that stdio servers can run code, so a changed `.mcp.json` deserves the same review as code (that last step is my advice, not the docs').
+- **The documentation moved while I was reading it.** The search results for the same topic returned pages under `docs/copilot/...` whose excerpts present `.vscode/mcp.json` with `servers` as the main file, and the current pages under `docs/agents/...` and `docs/agent-customization/...` call it the deprecated Local harness's format
   and recommend `.mcp.json` and `~/.copilot/mcp-config.json`. I opened only the current pages in full; the older text I saw only as search excerpts. If I had compared against the first format I found, my table would have been wrong, which is why the slides ask for the date and the URL.
 - **Questions:**
-  1. The docs say `.mcp.json` is read by the Copilot harness directly, but I did not find what its default working directory is. Does `uv run python -m app.mcp_server` work from a workspace-root `.mcp.json` without `cwd`?
-  2. How does VS Code name a tool when two servers expose the same tool name? The course solves it with the `glossary_` prefix, and the pages I read are silent on it.
+  1. The docs say `.mcp.json` is read by the Copilot harness directly, but I did not find what its default working directory is. Does `uv run python -m app.mcp_server` work from a workspace-root `.mcp.json` without `cwd`? (The re-read pages give a default working directory only for the editor-managed format: the workspace folder.)
+  2. How does VS Code name a tool when two servers expose the same tool name? The course solves it with the `glossary_` prefix, and the three pages are silent on it (the sidebar has a page named "Tool Names and Context References" that I did not read).
   3. Would a small extension of the course reader (pass `cwd` and `headers`, honor `tools`) be worth it? It would make the course file as expressive as VS Code's portable format. I did not try it.
 
 ### Limitations
@@ -155,12 +163,13 @@ On my own machine the same file (`results/mcp_servers_final.json`, copied into `
 - `tools: ["*"]` and `type` are ignored by the course reader by reading its code (`read_config` and `load_mcp_servers` use only `command`, `args`, `env` and `url`). The offline check has one tool, so it could not show a filter working or not working.
 - In the sandbox the `fetch` and `aws` entries were only parsed (described), never started, because it could not download from PyPI or reach AWS. They were started and used on my machine (Exercise STEP 3 and 4), but through the course agent only, not through VS Code.
 - I did not check the VS Code docs for a second client (Claude Code, Codex or Gemini CLI). One piece of software was enough for the level.
+- The re-check on November 28, 2026 compared the tables with the text of the three pages only, not with the pages they link to, and not with the running editor.
 - The docs are for the Copilot harness and the deprecated Local harness of the VS Code version on the date above. Other versions, and the extensions I saw in the search results, may differ.
 
 ### Use of AI tools
 
 Claude (an AI assistant) read the three VS Code pages and the course code, wrote the comparison, the two translated config files and the check script, ran STEP 1, the 21 tests and the config check in a sandbox without a Gemini key, and drafted this file.
 I ran STEP 2 to STEP 4 myself on my machine and pasted the output into the chat; Claude copied the lines into this file and `results/live_runs.txt` and drafted the observations about them. It did not open anything in VS Code.
-What I confirmed myself: `TODO(live)` write the date and what you re-checked yourself, for example "On <date> I re-opened the three pages and confirmed that the file names, the `mcpServers` and `servers` keys,
-the `type` values and the trust rule match the tables above". Until that line is written, treat the VS Code columns as an AI's reading of the pages on November 27, 2026.
+What I confirmed myself: on November 28, 2026 I opened the three VS Code pages in my browser and copied their full text (with screenshots of parts of the configuration reference), and I ran STEP 2 to STEP 4 in my own terminal.
+Claude compared the copied text with the tables above, and the corrections it led to are listed in "What I did", step 5. I read the corrected tables before submitting. I did not run the translated config files in VS Code.
 The pages were summarized in my own words; none of their text is copied here beyond field names and short JSON examples.

@@ -1,7 +1,7 @@
 # Homework 06: External System Integration: Tools, MCP, and A2A
 
 Level chosen: **Advanced** (choose software I use, read its official documentation on how MCP servers are configured, and compare it with
-the exercise's `app/mcp_servers.json`; no code is written for the level). The software is **VS Code**, and the documentation was checked on **November 27, 2026**.
+the exercise's `app/mcp_servers.json`; no code is written for the level). The software is **VS Code**, and the documentation was checked on **November 27 and 28, 2026** (the second time against the full text of the pages).
 The in-class exercise (list the tools of the glossary MCP server, ask the agent a question, add the `fetch` server by command, connect to the AWS server by URL) is recorded in the Exercise section.
 
 The write-up is in [`answer.md`](./answer.md): the `Exercise` section and the `Homework` section.
@@ -13,9 +13,9 @@ The write-up is in [`answer.md`](./answer.md): the `Exercise` section and the `H
 | Advanced homework (VS Code vs `app/mcp_servers.json`) | Done: research, two translated config files, offline check of the course's reader |
 | Exercise STEP 1 | Done and recorded (offline, no key) |
 | Exercise STEP 2, STEP 3, STEP 4 | Done and recorded (run on my machine on November 27, 2026, one run each, model `gemini-3.1-flash-lite`) |
-| My own re-check of the VS Code pages | **Waiting**: the one `TODO(live)` left in `answer.md`, see "To finish" below |
+| My own re-check of the VS Code pages | Done on November 28, 2026 (full text of the three pages compared with the tables; corrections listed in `answer.md`, "What I did", step 5) |
 
-The row for this homework in the top-level README stays `In Progress` until the last row is done.
+The row for this homework in the top-level README can be changed from `In Progress` to `Finished` once the files below are pushed.
 
 ## What is in this folder
 
@@ -51,15 +51,13 @@ uv run python <path to Homework-06>/results/config_compat_check.py # run from th
 
 ## To finish
 
-Only my own check of the documentation is left.
-
-1. Re-open the three VS Code pages listed in `answer.md` and check the file names, the `mcpServers` and `servers` keys, the `type` values and the trust rule against the tables. Write what you checked, and the date, in "Use of AI tools", replacing the `TODO(live)` line. If a page has changed, change the table and the date.
+1. Keep `live_runs.txt` inside `results/` (not next to `answer.md`), so the links in `answer.md` work.
 2. Check that no placeholder is left: `Select-String "TODO\(live\)" answer.md` (bash: `grep -n "TODO(live)" answer.md`) must print nothing.
 3. Change Homework 06 in the top-level README from `In Progress` to `Finished`, and commit to `main`.
 
 ## Research for the Advanced level
 
-Three official VS Code pages (MCP configuration reference, Add and use MCP servers, Manage and troubleshoot MCP servers) read on November 27, 2026, and the course's
+Three official VS Code pages (MCP configuration reference, Add and use MCP servers, Manage and troubleshoot MCP servers) read on November 27, 2026 and checked again on November 28, 2026, and the course's
 reader of the configuration file (`app/mcp_agent.py`). The URLs are in `answer.md`. The main finding: the course file already has VS Code's portable `.mcp.json` shape
-(top-level `mcpServers`, `command`, `args`, `env`, `url`) and lacks only `type` and the optional `tools`; VS Code's own `servers` format is now documented as deprecated.
+(top-level `mcpServers`, `command`, `args`, `env`, `url`) and lacks only `type` and the optional `tools`; VS Code's own `servers` format belongs to its deprecated Local harness.
 Not done: running the translated files in VS Code. The live exercise runs went through the course agent only.
