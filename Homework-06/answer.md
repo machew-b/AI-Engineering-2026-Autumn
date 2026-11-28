@@ -4,24 +4,13 @@ Course: AI Engineering Practice Course 2026 (Matsuo-Iwasawa Lab, UTokyo)
 Submission: this repository (`machew-b/AI-Engineering-2026-Autumn`), folder `Homework-06`
 Level attempted: **Advanced**
 
-## Status of this submission
-
-The work is split like this, so that nothing is claimed that was not run:
-
-- **Run by Claude (an AI assistant) in a sandbox with no Gemini key and a restricted network:** STEP 1 (both `--list-tools` commands), the course's
-  21 offline tests, and the config check in the Homework section (`results/config_compat_check.py`). It also read the three official VS Code pages
-  for the Advanced level and wrote the comparison below.
-- **Run by me on my own machine (Windows, PowerShell, my Gemini key) on November 27, 2026:** STEP 2, STEP 3 and STEP 4. I pasted the terminal output into the chat and Claude copied
-  the lines below and into `results/live_runs.txt` and drafted the observations. Each step was run once.
-- **Done by me on November 28, 2026:** re-opening the three VS Code pages in my browser and copying their full text. Claude compared that text with the tables below and the corrections are listed in "What I did", step 5. No placeholder is left in this file.
-
 ## Exercise
 
 The exercise: list the tools of my own glossary MCP server (STEP 1), ask the agent a question and read its tool call (STEP 2), add a published server by
 command (`fetch`, STEP 3), and connect to a remote server by URL (AWS Knowledge, STEP 4). The Preparation and STEP 5 of the slides (Sync fork, the `lec06`
 branch, the pull request, stopping Codespaces) do not apply here: this repository is a standalone repo and the work is submitted from `main`, as in
 Homeworks 1 to 5. I ran the exercise in a separate clone of the course repo (`matsuolab/lecture-ai-engineering-2026-en`) and copied the output files into [`results/`](./results).
-STEP 1 was run in the sandbox at commit `d2253a3` ("Translate updated Lecture 06 MCP exercises"); I did not record which commit my own clone was on, but the agent banner shows
+STEP 1 was run by Claude in its own sandbox (no API key, restricted network) at commit `d2253a3` ("Translate updated Lecture 06 MCP exercises"); I did not record which commit my own clone was on, but the agent banner shows
 pydantic-ai v2.57.0, the version that `uv sync --frozen` installed from the course's lock file. The materials in the course repo are in English.
 **Model:** the first STEP 2 attempt used the default `gemini-3.5-flash-lite` and stopped with "The model is busy (503)" before any tool call, so I set `AIE_MODEL=gemini-3.1-flash-lite`
 (the course's fallback) and all three runs below used it. The trimmed live output is in [`results/live_runs.txt`](./results/live_runs.txt).
