@@ -33,12 +33,6 @@ uv run pytest -q                                                   # 21 passed
 uv run python <path to Homework-06>/results/config_compat_check.py # run from the root of the course clone
 ```
 
-## To finish
-
-1. Keep `live_runs.txt` inside `results/` (not next to `answer.md`), so the links in `answer.md` work.
-2. Check that no placeholder is left: `Select-String "TODO\(live\)" answer.md` (bash: `grep -n "TODO(live)" answer.md`) must print nothing.
-3. Change Homework 06 in the top-level README from `In Progress` to `Finished`, and commit to `main`.
-
 ## Research for the Advanced level
 
 Three official VS Code pages (MCP configuration reference, Add and use MCP servers, Manage and troubleshoot MCP servers) read on November 27, 2026 and checked again on November 28, 2026, and the course's
