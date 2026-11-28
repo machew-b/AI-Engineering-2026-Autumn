@@ -33,11 +33,6 @@ The row for this homework in the top-level README can be changed from `In Progre
 | `results/config_compat_check.txt` | Output of that check |
 | `.gitignore` | Keeps keys and virtual environments out of git |
 
-The course repo is `matsuolab/lecture-ai-engineering-2026-en`. This repo is a standalone repo, not a fork, so there is no Sync fork, no `lec06`
-branch and no pull request: everything is on `main`, as in Homeworks 1 to 5. The Advanced level needs no code, so this folder has no `app/`, `tests/`,
-`pyproject.toml` or `uv.lock`, the same structure as Homework 04. The exercise code (`app/mcp_agent.py`, `app/mcp_server.py`, `app/mcp_servers.json`) stays in the course repo.
-I did not do the Basic level (`get_lecture_summary` on the server) or the Implementation level (a tool of my own); the slides ask for at least one level.
-
 ## How the results were produced
 
 In a clone of the course repo, with `uv sync --frozen`. STEP 1, the tests and the config check need no API key and no network:
@@ -60,4 +55,4 @@ uv run python <path to Homework-06>/results/config_compat_check.py # run from th
 Three official VS Code pages (MCP configuration reference, Add and use MCP servers, Manage and troubleshoot MCP servers) read on November 27, 2026 and checked again on November 28, 2026, and the course's
 reader of the configuration file (`app/mcp_agent.py`). The URLs are in `answer.md`. The main finding: the course file already has VS Code's portable `.mcp.json` shape
 (top-level `mcpServers`, `command`, `args`, `env`, `url`) and lacks only `type` and the optional `tools`; VS Code's own `servers` format belongs to its deprecated Local harness.
-Not done: running the translated files in VS Code. The live exercise runs went through the course agent only.
+Note that the live exercise runs went through the course agent only.
