@@ -29,7 +29,7 @@ This section tracks the assigned homework tasks and their current status through
 | [Homework 04](./Homework-04) | Model Evaluation and Problem Formulation | Finished | November 11, 2026 |
 | [Homework 05](./Homework-05) | Foundation Models and Data | Finished | November 22, 2026 |
 | [Homework 06](./Homework-06) | External System Integration: Tools, MCP, and A2A / Introduction to Final Assignment | Finished | November 30, 2026 |
-| [Homework 07](./Homework-07) | Cloud Infrastructure, Deployment, and Scaling | Pending | December 07, 2026 |
+| [Homework 07](./Homework-07) | Cloud Infrastructure, Deployment, and Scaling | In Progress | December 07, 2026 |
 | [Homework 08](./Homework-08) | MLOps and Model Lifecycle Management | Pending | December 14, 2026 |
 | [Homework 09](./Homework-09) | Continuous Improvement 1: Data and Prompt Engineering | Pending | December 21, 2026 |
 | [Homework 10](./Homework-10) | Continuous Improvement 2: System Design, Latency, and Cost Optimization | Pending | December 28, 2026 |
