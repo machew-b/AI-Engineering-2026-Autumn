@@ -1,12 +1,76 @@
-Live output from my own AWS run for Homework 7 (Codespaces, account issued by the course).
-Everything here is redacted with tools/redact.sh: no account ID, email, URL, password, key or token.
-TODO(live): this file is filled during the run; the sections below follow GUIDE.md.
+Live output from my own AWS run for Homework 7 (GitHub Codespace on the course tag lec07-start, account issued by the course).
+Everything here is redacted: no account ID, email, URL, password, key or token.
+TODO(live): this file is filled during the run; sections still marked TODO(live) are not done yet.
 
-======== Exercise STEP 3 to STEP 5 ========
-TODO(live)
+======== Exercise STEP 3 to STEP 5 (December 7, 2026) ========
+$ terraform validate
+Success! The configuration is valid.
+
+$ terraform plan -out=day7.tfplan   (last lines)
+Plan: 36 to add, 0 to change, 0 to destroy.
+
+$ terraform apply day7.tfplan
+aws_cloudfront_distribution.website: Creation complete after 2m49s [id=E17BSZ3F4F4PRP]
+Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+
+$ terraform output   (redacted)
+api_gateway_url            = "https://<API_ID>.execute-api.<REGION>.amazonaws.com/prod/"
+aws_account_id             = "<ACCOUNT_ID>"
+aws_region                 = "us-east-1"
+chat_api_endpoint          = "https://<API_ID>.execute-api.<REGION>.amazonaws.com/prod/chat"
+chat_lambda_function_name  = "simplechat-chat"
+cloudfront_distribution_id = "E17BSZ3F4F4PRP"
+cloudfront_url             = "https://<CLOUDFRONT_DOMAIN>"
+model_id                   = "us.amazon.nova-lite-v1:0"
+user_pool_client_id        = "<CLIENT_ID>"
+user_pool_id               = "<USER_POOL_ID>"
+website_bucket_name        = "simplechat-web-<SUFFIX>"
+
+$ aws bedrock-runtime converse --model-id us.amazon.nova-lite-v1:0 ... (STEP 2, my own account)
+aws: [ERROR]: An error occurred (ThrottlingException) when calling the Converse operation (reached max retries: 2): Too many tokens per day, please wait before trying again.
+
+$ curl -i -X POST <chat_api_endpoint> -d '{"message":"hello","conversationHistory":[]}' | head -1
+HTTP/2 401
+
+$ aws logs tail /aws/lambda/simplechat-chat --since 30m --filter-pattern '?"Using model" ?"Bedrock response" ?REPORT ?Switching ?Error'
+(account ID redacted; the long answer text of the second response is shortened with [...])
+2026-12-07T08:43:09.148000+00:00 2026/12/07/[$LATEST]9fdf0db8246e4e258bf9fb379d95e2da Using model: us.amazon.nova-lite-v1:0
+2026-12-07T08:43:10.619000+00:00 2026/12/07/[$LATEST]9fdf0db8246e4e258bf9fb379d95e2da Switching to the shared Bedrock role (temporary, for lecture 7): arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock
+2026-12-07T08:43:12.110000+00:00 2026/12/07/[$LATEST]9fdf0db8246e4e258bf9fb379d95e2da Bedrock response: {"output": {"message": {"content": [{"text": "Momotaro, meaning \"Peach Boy,\" was born from a giant peach and found by an elderly childless couple. He grew up strong and brave, promising to serve his country. With the guidance of animal companions, he defeated evil demons, rescued captives, and brought prosperity to his village."}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 11, "outputTokens": 60, "totalTokens": 71, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-07T08:43:12.112000+00:00 2026/12/07/[$LATEST]9fdf0db8246e4e258bf9fb379d95e2da REPORT RequestId: 68db6248-3e52-4953-9b83-ae53b89a4295 Duration: 4706.14 ms    Billed Duration: 5031 ms        Memory Size: 128 MB     Max Memory Used: 92 MB       Init Duration: 323.95 ms
+2026-12-07T08:43:21.826000+00:00 2026/12/07/[$LATEST]9fdf0db8246e4e258bf9fb379d95e2da Using model: us.amazon.nova-lite-v1:0
+2026-12-07T08:43:24.276000+00:00 2026/12/07/[$LATEST]9fdf0db8246e4e258bf9fb379d95e2da Bedrock response: {"output": {"message": {"content": [{"text": "Certainly! Here's a brief overview of CDN, API gateway, and Lambda functions in the context of a web application:\n\n### 1. CDN (Content Delivery Network) [...] ### Summary:\n- **CDN:** Improves performance and reliability by caching and distributing content.\n- **API Gateway:** Acts as a single entry point for client requests, managing routing"}], "role": "assistant"}}, "stopReason": "max_tokens", "usage": {"inputTokens": 95, "outputTokens": 512, "totalTokens": 607, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-07T08:43:24.278000+00:00 2026/12/07/[$LATEST]9fdf0db8246e4e258bf9fb379d95e2da REPORT RequestId: b19669df-1e63-4694-8317-5ec0fd3cf2b9 Duration: 2451.98 ms    Billed Duration: 2452 ms        Memory Size: 128 MB     Max Memory Used: 92 MB
 
 ======== Basic: log summary, state list, estimate ========
-TODO(live)
+$ python3 tools/log_summary.py ~/basic_logs.txt
+version $LATEST
+  invocations (REPORT lines): 2  (cold starts: 1)
+  model(s): us.amazon.nova-lite-v1:0 x2
+  warm duration ms: mean 2452.0, median 2452.0, max 2452.0
+  cold-start duration ms (excluded above): mean 4706.1
+  max memory used MB: 92
+  tokens per call: input mean 53.0, output mean 286.0 (from 2 model responses)
+  stop reasons: end_turn x1, max_tokens x1
+  handler errors (lines with 'Error:'): 0
+
+$ terraform state list   (the full list was shown; counted by hand from it)
+36 managed resources (the same number as the apply), plus 8 lines that start with data. and create nothing
+
+$ python3 tools/cost_estimate.py --in-tokens 53 --out-tokens 286 --lambda-ms 2452
+Estimate from measured tokens
+  20,000 calls/month, 53.0 input + 286.0 output tokens per call, nova-lite
+  model input        $    0.0636
+  model output       $    1.3728
+  Lambda requests    $    0.0040
+  Lambda duration    $    0.1022
+  API Gateway calls  $    0.0700
+  CloudWatch Logs    $    0.0381
+  TOTAL              $    1.6507
+
+Browser checks (by me, no URL or email recorded):
+  - signed in with the emailed temporary password, set a new password, got answers to both questions
+  - private window: page loads without signing in; the form has Email, Password, Sign in, "Forgot your password?"; no Create Account option
 
 ======== Implementation: before / after / rollback ========
 TODO(live)

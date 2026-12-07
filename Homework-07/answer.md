@@ -14,20 +14,45 @@ The Preparation and STEP 6 of the slides (Sync fork, the `lec07` branch, the pul
 The course files were used at the tag `lec07-start` (commit `b2da2ad`); its `simplechat` and `lectures/07` files are identical to the newest course commit I looked at (`5457dff`).
 No account ID, email address, public URL, password or key is in this folder; `tools/check_submission.py` checks that before I push.
 
-- **STEP 3 final plan line:** `TODO(live)` (the course text says to expect `Plan: 36 to add, 0 to change, 0 to destroy.` for one email; that is the expectation, not my result)
-- **STEP 3 `aws_lambda_function.chat` block** (account IDs and emails redacted with the course's `sed` command):
+- **STEP 3 final plan line:** `Plan: 36 to add, 0 to change, 0 to destroy.` This is the count the course text gives for one email. `terraform validate` said `Success! The configuration is valid.` (AWS provider 6.73.0), and the provider is limited to my account with `allowed_account_ids`.
+- **STEP 3 `aws_lambda_function.chat` block** (account IDs and emails redacted with the course's `sed` command; I checked the function name, runtime, `MODEL_ID`, `SHARED_BEDROCK_ROLE_ARN` and timeout):
 
 ```text
-TODO(live)
+# aws_lambda_function.chat will be created
++ resource "aws_lambda_function" "chat" {
+    + filename                       = "./.build/chat_lambda.zip"
+    + function_name                  = "simplechat-chat"
+    + handler                        = "index.lambda_handler"
+    + memory_size                    = 128
+    + package_type                   = "Zip"
+    + publish                        = false
+    + reserved_concurrent_executions = -1
+    + runtime                        = "python3.14"
+    + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+    + timeout                        = 30
+    + environment {
+        + variables = {
+            + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+            + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+          }
+      }
+    (other attributes are "known after apply", omitted here)
+  }
 ```
 
-- **STEP 4 final apply line:** `TODO(live)`
-- **STEP 4 `cloudfront_distribution_id`:** `TODO(live)`
-- **STEP 5 unauthenticated API result (first curl line):** `TODO(live)`
-- **STEP 5 Lambda logs (filtered with the course's command):**
+- **STEP 4 final apply line:** `Apply complete! Resources: 36 added, 0 changed, 0 destroyed.` The CloudFront distribution took 2 minutes 49 seconds to create.
+- **STEP 4 `cloudfront_distribution_id`:** `E17BSZ3F4F4PRP`
+- **STEP 5 unauthenticated API result (first curl line):** `HTTP/2 401`. API Gateway refused the call because there was no sign-in token, and Lambda did not run.
+- **STEP 5 Lambda logs** (filtered with `?"Using model" ?"Bedrock response" ?REPORT ?Switching ?Error`; the long CDN answer text is shortened with `[...]`, everything else is as logged):
 
 ```text
-TODO(live)
+08:43:09.148 [$LATEST]  Using model: us.amazon.nova-lite-v1:0
+08:43:10.619 [$LATEST]  Switching to the shared Bedrock role (temporary, for lecture 7): arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock
+08:43:12.110 [$LATEST]  Bedrock response: {... "stopReason": "end_turn", "usage": {"inputTokens": 11, "outputTokens": 60, "totalTokens": 71, ...}}
+08:43:12.112 [$LATEST]  REPORT ... Duration: 4706.14 ms  Billed Duration: 5031 ms  Memory Size: 128 MB  Max Memory Used: 92 MB  Init Duration: 323.95 ms
+08:43:21.826 [$LATEST]  Using model: us.amazon.nova-lite-v1:0
+08:43:24.276 [$LATEST]  Bedrock response: {... [...] "stopReason": "max_tokens", "usage": {"inputTokens": 95, "outputTokens": 512, "totalTokens": 607, ...}}
+08:43:24.278 [$LATEST]  REPORT ... Duration: 2451.98 ms  Billed Duration: 2452 ms  Memory Size: 128 MB  Max Memory Used: 92 MB
 ```
 
 - **Observations and questions** (the first four come from reading the Terraform and the Lambda source, not from running anything):
@@ -35,22 +60,37 @@ TODO(live)
   - CloudFront has no sign-in of its own, so anyone who has the URL can load the page and its `config.js` (API URL, user pool ID and client ID). Those values are not secret; the protection is on the API. A missing path returns `index.html` with status 200 (custom error responses for 403 and 404), so a typo in the URL still shows the app shell.
   - `chat_lambda_bedrock` allows `bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream` on resource `*`, so the Lambda could call any Bedrock model, not only Nova Lite. The slide says to stop on a broad permission; this one is the course's baseline and the account's own permissions limit the models, so I did not change it, but a tighter policy would list the inference profile and model ARNs. The Gemini phase of Advanced 1 removes it altogether, which shows the narrow version (one action on one secret).
   - The shared Bedrock role (`shared_bedrock_role_arn`) adds an `sts:AssumeRole` statement and an environment variable. It is temporary and expires after the homework deadline, so anything that depends on it is not a design to copy.
-  - `TODO(live)` which Bedrock path answered (my own account or the shared role: check for `Switching` in the log), and whether the invitation email arrived or went to spam.
+  - **Which Bedrock path answered (from the logs):** my own account first, then the shared role. My account's Bedrock returned the "too many tokens per day" `ThrottlingException` when I tried the CLI test in STEP 2 (my own account has no daily token allowance yet). In the Lambda, the first request printed `Using model`, then 1.5 seconds later `Switching to the shared Bedrock role`, then the answer 1.5 seconds after that. That is the course's temporary fallback. The second request, on the same warm instance, printed no `Switching` line and went straight to the shared role, which matches "a warm instance keeps using the shared role".
+  - The first request took 4,706 ms against 2,452 ms for the second. The first one includes a cold start (324 ms of initialization), one failed call to my own account and the switch. The second answer was 512 tokens, so the 2.4 s is mostly generation time.
+  - The sign-in email with the temporary password arrived and I signed in and set a new password. The Cognito invitation is sent only to the one address in `allowed_emails`.
+  - The log stream name shows `[$LATEST]`, because the function is not published (`publish = false`). That changes in Advanced 2, where each version gets its own number.
 
 ## Homework
 
-- **Levels completed:** `TODO(live)` (Basic / Implementation / Advanced 1 / Advanced 2-1 / Advanced 2-2)
+- **Levels completed:** Basic done on December 7, 2026. Implementation, Advanced 1, Advanced 2-1 and Advanced 2-2: `TODO(live)`
 - **Work performed:**
   1. Read the Lecture 7 slides and `lectures/07/problem.md`; read every `simplechat` file the homework touches (`lambda.tf`, `api_gateway.tf`, `cognito.tf`, `frontend_hosting.tf`, `variables.tf`, `outputs.tf`, `index.py`).
   2. Wrote every change as a patch or file in `simplechat-changes/` and checked, offline, that each applies to `lec07-start` and that the resulting Terraform files parse (`results/offline_checks.txt`). `terraform validate` was not run offline (it needs the AWS provider); it runs in STEP 3.
   3. Wrote and tested the helper tools (`tools/`, 45 offline tests): log summary per Lambda version, the canary loop and answer check, the cost estimate, a redaction script and a leak check.
-  4. Ran the live steps in my account in the order of `GUIDE.md`: `TODO(live)`.
+  4. Ran the live steps in my account in order. Done so far: Exercise STEP 1 to STEP 5 and Basic (December 7, 2026, in a GitHub Codespace on the course tag). Still to do: `TODO(live)`.
 - **Where I used AI and what I verified myself:** see "Use of AI tools" at the end.
 
 ### Basic
 
-- **Time, model, token counts and execution time from the logs:** `TODO(live)` (from `tools/log_summary.py` on the STEP 5 logs; `Using model:` gives the model, `usage` the tokens, `REPORT` the duration)
-- **Who can do what** (from the Terraform; the live checks I made are in the `TODO(live)` line below):
+- **Time, model, token counts and execution time from the logs** (`tools/log_summary.py` on the logs of the two questions I asked in the browser; both calls went to `us.amazon.nova-lite-v1:0`):
+
+| | Question 1: "Tell me the story of Momotaro in three lines." | Question 2: "Explain what a CDN, an API gateway and a Lambda function each do in a web app." |
+|---|---|---|
+| Time (UTC) | 08:43:09 | 08:43:21 |
+| Input tokens | 11 | 95 (it includes the first question and answer as history) |
+| Output tokens | 60 | 512 |
+| Stop reason | `end_turn` | `max_tokens` (the answer was cut off in the middle of the summary) |
+| Lambda duration | 4,706 ms (cold start) | 2,452 ms (warm) |
+| Billed duration | 5,031 ms | 2,452 ms |
+| Memory used | 92 MB of 128 MB | 92 MB of 128 MB |
+
+  Means over the two calls: 53 input tokens and 286 output tokens. Output tokens are the cost: they are 4 times the input price per token, and one long question produced 512 of them. The 512 limit (`maxTokens`) stopped that answer, so a tight limit protects the bill but can cut an answer short. That is the thing the Implementation step changes.
+- **Who can do what** (from the Terraform; what I checked myself is in the paragraph under the table):
 
 | Question | Answer | Where it comes from |
 |---|---|---|
@@ -59,18 +99,20 @@ TODO(live)
 | Who can sign up? | Nobody. Only the addresses in `allowed_emails` exist as users, created by Terraform with a temporary password. | `cognito.tf`: `allow_admin_create_user_only = true`; the app client allows only SRP sign-in and refresh |
 | What requires login? | Asking a question (the API). Loading the page does not. | the two rows above |
 
-  `TODO(live)`: what I saw in a private window (page loads, chat needs sign-in, no Create Account tab) and the 401 from the curl call.
-- **Architecture roles mapped to `terraform state list`:** expected mapping from the source below; the real list is `TODO(live)`.
+  What I saw myself: in a private window the CloudFront page loads without signing in and shows only Email, Password, Sign in and "Forgot your password?". There is no Create Account option, which fits `allow_admin_create_user_only = true`. The unauthenticated `curl` to the chat API got `HTTP/2 401`.
+- **Architecture roles mapped to `terraform state list`** (36 managed resources, the same number as the apply, plus 8 `data.` lookups that create nothing):
 
-| Role in the slides | Service | Resources (type) in the Terraform |
+| Role in the slides | Service | Resources in my `terraform state list` |
 |---|---|---|
-| CDN | CloudFront | `aws_cloudfront_distribution`, `aws_cloudfront_origin_access_control` |
-| Static files | S3 | `aws_s3_bucket`, its public access block, CORS and bucket policy, `aws_s3_object` (one per built file, plus `index.html` and `config.js`) |
-| Sign-in | Cognito | `aws_cognito_user_pool`, `aws_cognito_user_pool_client`, `aws_cognito_user` (one per email) |
-| API entry | API Gateway | `aws_api_gateway_rest_api`, `_resource`, `_authorizer`, `_method`, `_integration`, `_deployment`, `_stage`, gateway responses, `aws_lambda_permission` |
-| Request handling | Lambda | `aws_lambda_function`, `aws_iam_role` and its policy and attachment |
-| Answers | Bedrock | no resource; the permission is in `aws_iam_role_policy`, the model in the `MODEL_ID` environment variable |
-| Logs | CloudWatch Logs | `aws_cloudwatch_log_group` |
+| CDN | CloudFront | `aws_cloudfront_distribution.website`, `aws_cloudfront_origin_access_control.website` (2) |
+| Static files | S3 | `aws_s3_bucket.website`, `_cors_configuration`, `_policy`, `_public_access_block`; objects `index_html`, `config_js` and two `frontend[...]` files, one CSS and one JS (8) |
+| Sign-in | Cognito | `aws_cognito_user_pool.chatbot`, `aws_cognito_user_pool_client.chatbot`, `aws_cognito_user.allowed[0]` (3) |
+| API entry | API Gateway | `rest_api`, `resource.chat`, `authorizer.cognito`, `method.chat_post`, `integration.chat_post`, the `options` method, integration, method response and integration response for `chat` and `root`, `gateway_response.cors` for 4XX and 5XX, `deployment`, `stage.prod` (17) |
+| Request handling | Lambda | `aws_lambda_function.chat`, `aws_lambda_permission.api_gateway`, `aws_iam_role.chat_lambda`, `aws_iam_role_policy.chat_lambda_bedrock`, `aws_iam_role_policy_attachment.chat_lambda_basic` (5) |
+| Answers | Bedrock | no resource; the permission is in `chat_lambda_bedrock`, the model in the `MODEL_ID` variable |
+| Logs | CloudWatch Logs | `aws_cloudwatch_log_group.chat_lambda` (1) |
+
+  The counts add up to 2 + 8 + 3 + 17 + 5 + 1 = 36.
 
 - **Monthly estimate.** Usage assumed as in the slides: 100 users x 10 questions x 20 days = 20,000 calls a month. Formula: calls x (input tokens x input rate + output tokens x output rate), plus the other services. All figures are USD **before any free-tier discount**; rates are in `tools/cost_estimate.py` with their sources (Nova Lite $0.06 in / $0.24 out per 1M tokens from slide 95; Lambda, API Gateway from the AWS pricing pages read on December 6, 2026; CloudWatch Logs $0.50 per GB is recalled and not re-checked, and is a few cents here).
 
@@ -80,16 +122,18 @@ TODO(live)
 | B. Slide 95 example, 2,000 in / 500 out | $4.80 | $0.13 | $0.07 | $0.04 | **$5.04** |
 | C. Scenario B at 10x usage (200,000 calls) | $48.00 | $1.29 | $0.70 | $0.38 | **$50.37** |
 | D. Scenario B with Nova Micro ($0.035 / $0.14) | $2.80 | $0.13 | $0.07 | $0.04 | **$3.04** |
-| E. **My measured tokens** | `TODO(live)` | | | | `TODO(live)` |
+| E. **My measured tokens**, 53 in / 286 out, 2,452 ms | $1.44 | $0.11 | $0.07 | $0.04 | **$1.65** |
 
   What the table says: the model dominates (95% of scenario B); the app around it costs about $0.24 a month at this volume. Output tokens cost four times input tokens, so a long answer matters more than a long question, but a growing conversation history makes every later input longer, which is why B is more realistic than A for a chat that continues.
   Not priced: CloudFront, S3 and Cognito (small for one user and a small UI), data transfer, and the Gemini secret ($0.40 a month while it exists, Advanced 1). The Lambda duration line assumes 3 seconds a call; scenario E uses my logged duration.
-  Re-run with my numbers: `python tools/cost_estimate.py --in-tokens <mean> --out-tokens <mean> --lambda-ms <billed ms>`.
+  Scenario E comes from `python tools/cost_estimate.py --in-tokens 53 --out-tokens 286 --lambda-ms 2452` (output in `results/live_runs.txt`). Treat it as a rough figure: it rests on only two calls, one answer was cut off at 512 tokens (so the true output would be longer), and a real conversation sends the whole history each time, so input tokens grow with every turn. It is lower than scenario B mainly because my input was tiny (53 against 2,000 tokens).
+  The shared Bedrock role answered these calls, so I could not check what a call costs on my own account; the estimate is the price the same tokens would have at the Nova Lite rate.
 
 ### Implementation
 
 - **Change and reason:** `maxTokens` in `simplechat/lambda/index.py` from 512 to 128 (`simplechat-changes/implementation/maxtokens-128.patch`). Reason: the slides list generation length as a change whose effect on the same input should be checked; output tokens are the expensive part of a call (4x input); and a cut-off answer is easy to see, so a before/after comparison is unambiguous. It is a different kind of change from Advanced 2's Green changes (a model, a system prompt).
 - **Prediction made before running:** the plan changes only `aws_lambda_function.chat` (new `source_code_hash`), `Plan: 0 to add, 1 to change, 0 to destroy.`; on the long question, output tokens stop at 128 and `stopReason` is `max_tokens`, so the answer ends mid-sentence.
+  Correction after Basic (written before the Implementation run): the same long question already stopped at the 512-token limit with `max_tokens`, so the answer was already cut off. The comparison is therefore 512 against 128 output tokens, with both answers cut off, and what I expect to see is how much earlier it stops and how much faster and cheaper the call is.
 - **Plan differences (final line and changed resources):** `TODO(live)`
 - **Before/after results for the same question** ("Explain what a CDN, an API gateway and a Lambda function each do in a web app."): `TODO(live)` (input and output tokens, stop reason, duration, whether the answer is cut off)
 - **Rollback procedure and result:** `git restore simplechat/lambda/index.py`, plan (expect 1 to change), apply, ask the question again. `TODO(live)` result and plan line.
