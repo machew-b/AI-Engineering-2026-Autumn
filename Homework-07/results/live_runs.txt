@@ -1,0 +1,24 @@
+Live output from my own AWS run for Homework 7 (Codespaces, account issued by the course).
+Everything here is redacted with tools/redact.sh: no account ID, email, URL, password, key or token.
+TODO(live): this file is filled during the run; the sections below follow GUIDE.md.
+
+======== Exercise STEP 3 to STEP 5 ========
+TODO(live)
+
+======== Basic: log summary, state list, estimate ========
+TODO(live)
+
+======== Implementation: before / after / rollback ========
+TODO(live)
+
+======== Advanced 1: Gemini ========
+TODO(live)
+
+======== Advanced 2-1: alias, canary, switch, rollback, drift ========
+TODO(live)
+
+======== Advanced 2-2: agent reports ========
+TODO(live)
+
+======== Cleanup ========
+TODO(live)

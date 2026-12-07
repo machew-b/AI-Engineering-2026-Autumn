@@ -1,0 +1,18 @@
+Offline checks run by Claude on December 6, 2026 (no AWS access, no Gemini key). Nothing here is output from AWS.
+
+$ python3 -m pytest -q tests
+.............................................                            [100%]
+45 passed in 0.07s
+
+$ bash tools/verify_patches.sh   (clones matsuolab/lecture-ai-engineering-2026-en at tag lec07-start)
+course commit: b2da2ad
+== Implementation (maxTokens 128)
+195:                "maxTokens": 128,
+== Advanced 1 (Gemini)
+  index.py compiles
+  9 .tf files parse
+== Advanced 2 (Blue/Green) on the baseline
+  10 .tf files parse
+== Advanced 2-2 Green change (system prompt) on top
+  index.py compiles
+all patches apply

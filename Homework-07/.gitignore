@@ -1,0 +1,18 @@
+# Terraform and AWS: never commit these (they hold account IDs, emails or secrets)
+*.tfplan
+*.tfstate
+*.tfstate.*
+.terraform/
+.build/
+terraform.tfvars
+backend.hcl
+canary_out/
+response.json
+
+# Keys and environments
+.env
+.env.*
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc

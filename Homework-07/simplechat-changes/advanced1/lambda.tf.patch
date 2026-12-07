@@ -1,0 +1,47 @@
+diff --git a/simplechat/terraform/lambda.tf b/simplechat/terraform/lambda.tf
+index 3d4e8a9..a95b2eb 100644
+--- a/simplechat/terraform/lambda.tf
++++ b/simplechat/terraform/lambda.tf
+@@ -28,23 +28,16 @@ resource "aws_iam_role_policy_attachment" "chat_lambda_basic" {
+   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+ }
+ 
+-# Bedrock のモデルを呼び出す権限
++# Homework 7, Advanced 1: permission to read the Gemini API key (replaces the Bedrock permissions).
++# The secret is created with the AWS CLI. Terraform only looks up its ARN, so the key is never in state.
++data "aws_secretsmanager_secret" "gemini" {
++  name = "simplechat/gemini-api-key"
++}
++
+ data "aws_iam_policy_document" "chat_lambda_bedrock" {
+   statement {
+-    actions = [
+-      "bedrock:InvokeModel",
+-      "bedrock:InvokeModelWithResponseStream",
+-    ]
+-    resources = ["*"]
+-  }
+-
+-  # 共有の Bedrock のロールを引き受ける権限（第 7 回の授業のための一時的な仕組み）
+-  dynamic "statement" {
+-    for_each = var.shared_bedrock_role_arn == "" ? [] : [var.shared_bedrock_role_arn]
+-    content {
+-      actions   = ["sts:AssumeRole"]
+-      resources = [statement.value]
+-    }
++    actions   = ["secretsmanager:GetSecretValue"]
++    resources = [data.aws_secretsmanager_secret.gemini.arn]
+   }
+ }
+ 
+@@ -83,8 +76,8 @@ resource "aws_lambda_function" "chat" {
+ 
+   environment {
+     variables = {
+-      MODEL_ID                = var.model_id
+-      SHARED_BEDROCK_ROLE_ARN = var.shared_bedrock_role_arn
++      MODEL_ID          = var.model_id
++      GEMINI_SECRET_ARN = data.aws_secretsmanager_secret.gemini.arn
+     }
+   }
+ 

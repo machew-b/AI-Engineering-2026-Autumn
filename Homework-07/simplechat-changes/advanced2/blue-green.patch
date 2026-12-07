@@ -1,0 +1,70 @@
+diff --git a/simplechat/terraform/api_gateway.tf b/simplechat/terraform/api_gateway.tf
+index b0a2650..a1e11e1 100644
+--- a/simplechat/terraform/api_gateway.tf
++++ b/simplechat/terraform/api_gateway.tf
+@@ -46,7 +46,7 @@ resource "aws_api_gateway_integration" "chat_post" {
+   http_method             = aws_api_gateway_method.chat_post.http_method
+   type                    = "AWS_PROXY" # リクエストをそのまま Lambda に渡す
+   integration_http_method = "POST"
+-  uri                     = aws_lambda_function.chat.invoke_arn
++  uri                     = aws_lambda_alias.live.invoke_arn
+ }
+ 
+ # API Gateway から Lambda を呼び出す許可
+@@ -54,6 +54,7 @@ resource "aws_lambda_permission" "api_gateway" {
+   statement_id  = "AllowAPIGatewayInvoke"
+   action        = "lambda:InvokeFunction"
+   function_name = aws_lambda_function.chat.function_name
++  qualifier     = aws_lambda_alias.live.name
+   principal     = "apigateway.amazonaws.com"
+   source_arn    = "${aws_api_gateway_rest_api.chatbot.execution_arn}/*/POST/chat"
+ }
+diff --git a/simplechat/terraform/lambda.tf b/simplechat/terraform/lambda.tf
+index 3d4e8a9..8b992b3 100644
+--- a/simplechat/terraform/lambda.tf
++++ b/simplechat/terraform/lambda.tf
+@@ -75,6 +75,7 @@ resource "aws_lambda_function" "chat" {
+ 
+   runtime     = "python3.14"
+   handler     = "index.lambda_handler"
++  publish     = true # Advanced 2: every code or config change creates a new immutable version
+   timeout     = var.lambda_timeout_seconds
+   memory_size = 128
+ 
+diff --git a/simplechat/terraform/outputs.tf b/simplechat/terraform/outputs.tf
+index 86a0ff0..b2e6e63 100644
+--- a/simplechat/terraform/outputs.tf
++++ b/simplechat/terraform/outputs.tf
+@@ -52,3 +52,7 @@ output "cloudfront_distribution_id" {
+   description = "CloudFront ディストリビューション ID（キャッシュ削除などに使う）"
+   value       = aws_cloudfront_distribution.website.id
+ }
++
++output "chat_lambda_latest_version" {
++  value = aws_lambda_function.chat.version
++}
+diff --git a/simplechat/terraform/variables.tf b/simplechat/terraform/variables.tf
+index cc2eabe..ffc5ee1 100644
+--- a/simplechat/terraform/variables.tf
++++ b/simplechat/terraform/variables.tf
+@@ -71,3 +71,20 @@ variable "log_retention_days" {
+   type        = number
+   default     = 7
+ }
++
++variable "stable_version" {
++  description = "Primary version (Blue) for the live alias. A null value uses the latest version."
++  type        = string
++  default     = null
++}
++
++variable "canary_weight" {
++  description = "Fraction routed to the latest version (Green), from 0 inclusive to 1 exclusive."
++  type        = number
++  default     = 0
++
++  validation {
++    condition     = var.canary_weight >= 0 && var.canary_weight < 1
++    error_message = "canary_weight must be greater than or equal to 0 and less than 1."
++  }
++}

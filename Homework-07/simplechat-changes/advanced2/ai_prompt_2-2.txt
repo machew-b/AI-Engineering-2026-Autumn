@@ -1,0 +1,8 @@
+Help me deploy the simplechat Lambda with Blue/Green routing through the live alias. Work in simplechat/terraform and follow section 2-1 of lectures/07/problem.md. The alias files are already in place and the baseline (version 1, Nova Lite) is deployed.
+
+Green change: in simplechat/lambda/index.py add one line to request_payload, right before "messages": "system": [{"text": "Answer in at most two sentences."}]. Change nothing else. The model stays us.amazon.nova-lite-v1:0.
+Acceptance criteria: zero errors (HTTP 200 and no "Error:" line in the logs); warm latency of Green at most twice Blue's warm median (ignore calls with Init Duration); stopReason is end_turn and not max_tokens; every Green answer has at most two sentences and still answers the question (no refusal, no off-topic text). Fewer than three Green samples means no decision: run more calls instead.
+
+Canary: set stable_version = "1" and canary_weight = 0.1, then invoke the live alias 30 times with the question "Explain what a CDN, an API gateway and a Lambda function each do in a web app." Save every answer to a file (tools/canary_run.sh does this) and count ExecutedVersion.
+
+Stop and report before applying Green, after measuring the canary, and before applying a switch or rollback. Wait for my explicit approval each time. Report the plan, then a table of version counts, errors and latencies with a justified recommendation. Apply only the plan file I approved. Keep -auto-approve off. Avoid terraform destroy, state commands, force-unlock and AWS settings changes. Edit only terraform.tfvars and the files needed for Green. Leave account IDs, emails and tokens out of reports. Stop and ask if anything differs from expectations.

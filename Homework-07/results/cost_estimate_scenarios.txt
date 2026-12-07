@@ -1,0 +1,42 @@
+Assumed usage: 100 users x 10 questions x 20 days = 20,000 calls/month
+Token counts below are ASSUMPTIONS, not measurements.
+
+A. Short chat, history grows slowly (assumed)
+  20,000 calls/month, 150 input + 200 output tokens per call, nova-lite
+  model input        $    0.1800
+  model output       $    0.9600
+  Lambda requests    $    0.0040
+  Lambda duration    $    0.1250
+  API Gateway calls  $    0.0700
+  CloudWatch Logs    $    0.0381
+  TOTAL              $    1.3771
+
+B. Lecture 7 slide 95 example (2,000 in / 500 out)
+  20,000 calls/month, 2,000 input + 500 output tokens per call, nova-lite
+  model input        $    2.4000
+  model output       $    2.4000
+  Lambda requests    $    0.0040
+  Lambda duration    $    0.1250
+  API Gateway calls  $    0.0700
+  CloudWatch Logs    $    0.0381
+  TOTAL              $    5.0371
+
+C. Scenario B at 10x usage
+  200,000 calls/month, 2,000 input + 500 output tokens per call, nova-lite
+  model input        $   24.0000
+  model output       $   24.0000
+  Lambda requests    $    0.0400
+  Lambda duration    $    1.2500
+  API Gateway calls  $    0.7000
+  CloudWatch Logs    $    0.3815
+  TOTAL              $   50.3715
+
+D. Scenario B with Nova Micro
+  20,000 calls/month, 2,000 input + 500 output tokens per call, nova-micro
+  model input        $    1.4000
+  model output       $    1.4000
+  Lambda requests    $    0.0040
+  Lambda duration    $    0.1250
+  API Gateway calls  $    0.0700
+  CloudWatch Logs    $    0.0381
+  TOTAL              $    3.0371
