@@ -72,8 +72,70 @@ Browser checks (by me, no URL or email recorded):
   - signed in with the emailed temporary password, set a new password, got answers to both questions
   - private window: page loads without signing in; the form has Email, Password, Sign in, "Forgot your password?"; no Create Account option
 
-======== Implementation: before / after / rollback ========
-TODO(live)
+======== Implementation: before / after / rollback (December 7, 2026) ========
+$ git apply .../implementation/maxtokens-128.patch ; git diff --stat
+ simplechat/lambda/index.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+$ terraform plan -out=day7.tfplan   (account ID, email and bucket name redacted; refresh lines omitted)
+  # aws_lambda_function.chat will be updated in-place
+  ~ resource "aws_lambda_function" "chat" {
+      ~ last_modified                  = "2026-12-07T08:33:53.221+0000" -> (known after apply)
+      ~ source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM=" -> "zfhPkzb29ii0QVMwnxWA9SdK724P7/P8LrQeS4nehzY="
+Plan: 0 to add, 1 to change, 0 to destroy.
+
+$ terraform apply day7.tfplan
+aws_lambda_function.chat: Modifications complete after 8s [id=simplechat-chat]
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+
+$ python3 tools/log_summary.py ~/impl_logs.txt   (the two calls with maxTokens 128)
+version $LATEST
+  invocations (REPORT lines): 2  (cold starts: 1)
+  warm duration ms: mean 869.3, median 869.3, max 869.3
+  cold-start duration ms (excluded above): mean 5615.2
+  tokens per call: input mean 59.5, output mean 100.5 (from 2 model responses)
+  stop reasons: end_turn x1, max_tokens x1
+  handler errors (lines with 'Error:'): 0
+
+$ grep -o '"stopReason": ... ' ~/impl_logs.txt
+"stopReason": "end_turn", "usage": {"inputTokens": 11, "outputTokens": 73, "totalTokens": 84, ...}
+"stopReason": "max_tokens", "usage": {"inputTokens": 108, "outputTokens": 128, "totalTokens": 236, ...}
+
+$ git restore simplechat/lambda/index.py ; git status --short
+(no output)
+
+$ terraform plan -out=day7.tfplan   (rollback)
+  ~ source_code_hash               = "zfhPkzb29ii0QVMwnxWA9SdK724P7/P8LrQeS4nehzY=" -> "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+Plan: 0 to add, 1 to change, 0 to destroy.
+
+$ terraform apply day7.tfplan
+aws_lambda_function.chat: Modifications complete after 7s [id=simplechat-chat]
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+
+$ aws logs tail ... --since 15m   (all six calls, timestamps UTC, long fields shortened)
+08:52:56.435 Using model: us.amazon.nova-lite-v1:0
+08:52:57.968 Switching to the shared Bedrock role (temporary, for lecture 7): arn:...:role/simplechat-shared-bedrock
+08:53:00.352 Bedrock response: ... "stopReason": "end_turn", "usage": {"inputTokens": 11, "outputTokens": 73, "totalTokens": 84, ...}
+08:53:00.357 REPORT 5615.20 ms  Billed Duration: 5912 ms  Memory Size: 128 MB  Max Memory Used: 92 MB  Init Duration: 296.64 ms
+08:53:16.208 Using model: us.amazon.nova-lite-v1:0
+08:53:17.074 Bedrock response: ... "stopReason": "max_tokens", "usage": {"inputTokens": 108, "outputTokens": 128, "totalTokens": 236, ...}
+08:53:17.077 REPORT 869.26 ms  Billed Duration: 870 ms  Memory Size: 128 MB  Max Memory Used: 92 MB
+--- rollback applied ---
+08:55:53.391 Using model: us.amazon.nova-lite-v1:0
+08:55:55.056 Switching to the shared Bedrock role (temporary, for lecture 7): arn:...:role/simplechat-shared-bedrock
+08:55:56.520 Bedrock response: ... "stopReason": "end_turn", "usage": {"inputTokens": 11, "outputTokens": 62, "totalTokens": 73, ...}
+08:55:56.533 REPORT 4880.01 ms  Billed Duration: 5168 ms  Memory Size: 128 MB  Max Memory Used: 92 MB  Init Duration: 287.27 ms
+08:56:16.941 Using model: us.amazon.nova-lite-v1:0
+08:56:19.250 Bedrock response: ... "stopReason": "end_turn", "usage": {"inputTokens": 97, "outputTokens": 294, "totalTokens": 391, ...}
+08:56:19.253 REPORT 2311.52 ms  Billed Duration: 2312 ms  Memory Size: 128 MB  Max Memory Used: 92 MB
+08:58:34.111 Using model: us.amazon.nova-lite-v1:0
+08:58:34.809 Bedrock response: ... "stopReason": "end_turn", "usage": {"inputTokens": 11, "outputTokens": 74, "totalTokens": 85, ...}
+08:58:34.813 REPORT 719.51 ms  Billed Duration: 720 ms  Memory Size: 128 MB  Max Memory Used: 92 MB
+08:58:50.220 Using model: us.amazon.nova-lite-v1:0
+08:58:52.446 Bedrock response: ... "stopReason": "end_turn", "usage": {"inputTokens": 109, "outputTokens": 466, "totalTokens": 575, ...}
+08:58:52.453 REPORT 2232.62 ms  Billed Duration: 2233 ms  Memory Size: 128 MB  Max Memory Used: 92 MB
+
+Browser check by me with maxTokens 128: the CDN answer ended in the middle of a sentence ("... It manages requests by routing them to the").
 
 ======== Advanced 1: Gemini ========
 TODO(live)
