@@ -67,12 +67,12 @@ No account ID, email address, public URL, password or key is in this folder; `to
 
 ## Homework
 
-- **Levels completed:** Basic done on December 7, 2026. Implementation, Advanced 1, Advanced 2-1 and Advanced 2-2: `TODO(live)`
+- **Levels completed:** Basic and Implementation done on December 7, 2026; Advanced 1 on December 14 and 15, 2026. Advanced 2-1 and Advanced 2-2: `TODO(live)`
 - **Work performed:**
   1. Read the Lecture 7 slides and `lectures/07/problem.md`; read every `simplechat` file the homework touches (`lambda.tf`, `api_gateway.tf`, `cognito.tf`, `frontend_hosting.tf`, `variables.tf`, `outputs.tf`, `index.py`).
   2. Wrote every change as a patch or file in `simplechat-changes/` and checked, offline, that each applies to `lec07-start` and that the resulting Terraform files parse (`results/offline_checks.txt`). `terraform validate` was not run offline (it needs the AWS provider); it runs in STEP 3.
   3. Wrote and tested the helper tools (`tools/`, 45 offline tests): log summary per Lambda version, the canary loop and answer check, the cost estimate, a redaction script and a leak check.
-  4. Ran the live steps in my account in order. Done so far: Exercise STEP 1 to STEP 5 and Basic (December 7, 2026, in a GitHub Codespace on the course tag). Still to do: `TODO(live)`.
+  4. Ran the live steps in my account in order. Done so far: Exercise STEP 1 to STEP 5, Basic and Implementation (December 7, 2026), then Advanced 1 (December 14 and 15), all in a GitHub Codespace on the course tag. My AWS sign-in expired twice while the Codespace sat idle, which is why the work is spread over several days. Still to do: `TODO(live)`.
 - **Where I used AI and what I verified myself:** see "Use of AI tools" at the end.
 
 ### Basic
@@ -134,14 +134,31 @@ No account ID, email address, public URL, password or key is in this folder; `to
 - **Change and reason:** `maxTokens` in `simplechat/lambda/index.py` from 512 to 128 (`simplechat-changes/implementation/maxtokens-128.patch`). Reason: the slides list generation length as a change whose effect on the same input should be checked; output tokens are the expensive part of a call (4x input); and a cut-off answer is easy to see, so a before/after comparison is unambiguous. It is a different kind of change from Advanced 2's Green changes (a model, a system prompt).
 - **Prediction made before running:** the plan changes only `aws_lambda_function.chat` (new `source_code_hash`), `Plan: 0 to add, 1 to change, 0 to destroy.`; on the long question, output tokens stop at 128 and `stopReason` is `max_tokens`, so the answer ends mid-sentence.
   Correction after Basic (written before the Implementation run): the same long question already stopped at the 512-token limit with `max_tokens`, so the answer was already cut off. The comparison is therefore 512 against 128 output tokens, with both answers cut off, and what I expect to see is how much earlier it stops and how much faster and cheaper the call is.
-- **Plan differences (final line and changed resources):** `TODO(live)`
-- **Before/after results for the same question** ("Explain what a CDN, an API gateway and a Lambda function each do in a web app."): `TODO(live)` (input and output tokens, stop reason, duration, whether the answer is cut off)
-- **Rollback procedure and result:** `git restore simplechat/lambda/index.py`, plan (expect 1 to change), apply, ask the question again. `TODO(live)` result and plan line.
+- **Plan differences (final line and changed resources):** `Plan: 0 to add, 1 to change, 0 to destroy.` Only `aws_lambda_function.chat` was updated in place: `source_code_hash` changed from `97za2F…` to `zfhPkz…` and `last_modified` became "known after apply". Nothing else changed, as predicted. `git diff --stat` showed one file, one line. Apply: `Apply complete! Resources: 0 added, 1 changed, 0 destroyed.` (8 seconds).
+- **Before/after results for the same question** (I cleared the conversation and asked the Momotaro question, then the CDN question, each time; one call per row of the log):
+
+| | Before (limit 512, Basic) | After (limit 128) | After rollback (limit 512) |
+|---|---|---|---|
+| CDN question: output tokens | 512 | **128** | 294 on the first try, 466 on the second |
+| CDN question: stop reason | `max_tokens` | `max_tokens` | `end_turn` both times |
+| CDN question: input tokens (includes the history) | 95 | 108 | 97 and 109 |
+| CDN question: warm duration | 2,452 ms | **869 ms** | 2,312 ms and 2,233 ms |
+| Momotaro question: output tokens | 60 | 73 | 62 and 74 |
+| Momotaro question: duration | 4,706 ms (cold) | 5,615 ms (cold) | 4,880 ms (cold) and 720 ms (warm) |
+| Cut off in the browser? | yes | yes: it stopped at "It manages requests by routing them to the" | no (the logs show a normal end) |
+
+  What changed: with the limit at 128 the long answer stopped after 128 tokens and the warm call took 869 ms instead of about 2.3 to 2.5 seconds (2.8 times faster than the 2,452 ms before). The answer is cut off mid-sentence, and the browser shows it with no warning.
+  Three things I did not expect or want to overstate:
+  1. The first call after each deployment is a cold start that also tries my own Bedrock account and switches to the shared role (a `Switching` line each time: 5,615 ms and 4,880 ms). Those times say nothing about `maxTokens`. Only the warm CDN calls can be compared.
+  2. The answer length varies from run to run (temperature 0.7). The same CDN question needed 512 or more tokens in Basic (it was cut), but 294 and 466 tokens after the rollback (it finished). So a limit of 512 cuts this question only some of the time, while a limit of 128 cuts it every time I tried.
+  3. Duration does not follow the token count exactly (466 tokens took 2,233 ms and 294 tokens took 2,312 ms), so one run per setting is a small sample.
+  What it means for cost: the saving per call is about (answer length minus 128) output tokens at $0.24 per 1M. If the average full answer were 400 tokens, that is about 272 tokens x 20,000 calls x $0.24 / 1M = $1.31 a month, which is most of scenario E's $1.65. The price is that users get half an answer. My judgment: 128 is too small for an explanatory chat, so I would keep 512 and ask for short answers in the prompt instead. That is what Advanced 2-2 tests: a limit cuts mid-sentence, while an instruction makes the model finish inside the limit.
+- **Rollback procedure and result:** `git restore simplechat/lambda/index.py`, then `git status --short` printed nothing (the change was gone). `terraform plan` showed `Plan: 0 to add, 1 to change, 0 to destroy.` with `source_code_hash` going from `zfhPkz…` back to `97za2F…`, the same hash as the original deployment. Apply: `Apply complete! Resources: 0 added, 1 changed, 0 destroyed.` (7 seconds). The logs after the rollback show answers of 294 and 466 tokens that ended normally, so the 128 limit is gone.
 
 ### Advanced 1
 
-- **Provider and model:** Gemini API, `gemini-3.5-flash-lite` (the model the course names). In Homework 6 this default answered "busy (503)" once and `gemini-3.1-flash-lite` worked, so that is my fallback. `TODO(live)` which one I used.
-- **API details** (the Bedrock column is from the original `index.py`; the Gemini column is from the course text and from my code, which I tested only against fakes, so the live run is what confirms it):
+- **Provider and model:** Gemini API, `gemini-3.5-flash-lite` (the model the course names). It answered every time I called it directly and through the Lambda, so I did not need the fallback `gemini-3.1-flash-lite` from Homework 6.
+- **API details** (the Bedrock column is from the original `index.py`; the Gemini column is from the course text and my code, and the live run confirmed that the request and response shapes work):
 
 | Contract | Bedrock (before) | Gemini (after) |
 |---|---|---|
@@ -150,21 +167,30 @@ No account ID, email address, public URL, password or key is in this folder; `to
 | Input | `messages[].content[].text`, roles `user` / `assistant`, `inferenceConfig.maxTokens` | `contents[].parts[].text`, roles `user` / `model`, `generationConfig.maxOutputTokens` |
 | Output text | `output.message.content[0].text` | `candidates[0].content.parts[*].text` (joined) |
 | Tokens | `usage.inputTokens`, `usage.outputTokens` | `usageMetadata.promptTokenCount`, `usageMetadata.candidatesTokenCount` |
-| Stop reason | `stopReason` | `finishReason` |
+| Stop reason | `stopReason` (`end_turn`, `max_tokens`) | `finishReason` (`STOP`, `MAX_TOKENS`) |
 | Time limits | Lambda 30 s, API Gateway 29 s | HTTP timeout set to 25 s so Gemini cannot outlast either |
 | Limits | account token quota (`ThrottlingException`) | free-tier quota (`429`) |
 
-  The mapping happens only on the way to Gemini and back. The frontend contract (`message`, `conversationHistory`, `success`, `response`) is unchanged, so no frontend change was needed.
+  The mapping happens only on the way to Gemini and back. The frontend contract (`message`, `conversationHistory`, `success`, `response`) is unchanged, so no frontend change was needed. One detail I saw only live: Gemini 3.5 returns each part with an extra `thoughtSignature` field. My code joins only the `text` of each part, so it works, and the field is ignored.
 - **How the API key was provided:** stored once with `aws secretsmanager create-secret` from the AWS CLI, so the value is never in Terraform variables, `terraform.tfvars`, state, the Lambda environment, Git or the page. Terraform only looks the secret up by name (`data "aws_secretsmanager_secret"`) to get its ARN, grants `GetSecretValue` on that ARN alone, and passes the ARN in `GEMINI_SECRET_ARN`. The Lambda reads the value on the first call and keeps it in a global variable for the life of the warm instance. The key goes in a header, not the URL, so it cannot appear in a logged URL. The key is not in this repo.
+  Two things I learned about it. First, my own Student login cannot read the secret: `aws secretsmanager get-secret-value` returned `AccessDeniedException` for me, so only the Lambda's role can read the key, which is the least-privilege result I wanted. Second, I made a mistake: twice I pasted the key onto the command line instead of into the hidden `read -rs` prompt, so it appeared in the terminal history and in screenshots I shared. I treat that key as exposed, I replaced the first one right away, and I delete the second one in Google AI Studio at cleanup.
 - **Design decisions I made (offline):**
   - The Bedrock statement and the shared-role `sts:AssumeRole` statement are removed during Advanced 1, as the slides allow, leaving one action on one resource.
   - A Gemini 429 is returned to the browser as 429 (with a plain message) instead of a generic 500, so quota problems can be told apart from bugs; the details stay in the log only.
-  - Retries are off by default (`GEMINI_MAX_ATTEMPTS = 1`). They are a fix to apply only if I observe 429 or 503, with the log lines as evidence (below); with retries on, a request can wait 1 s and 2 s between tries and must still finish inside the 29 s API Gateway limit.
+  - Retries are off by default (`GEMINI_MAX_ATTEMPTS = 1` in the file in this repo). They are the fix I applied after observing 429 (below), by changing that one number to 3; with retries on, a request can wait 1 s and 2 s between tries and must still finish inside the 29 s API Gateway limit.
   - An empty answer (blocked or no candidates) raises an error with the `finishReason`, so it is not shown as an empty reply.
   - 23 offline test cases cover these paths with a fake `urlopen` and a fake Secrets Manager (`tests/test_gemini_handler.py`): the request shape, role conversion, key header, key not logged, key cached, 400/429/500, retry on and off, blocked answers.
-- **Observed failure and evidence for its cause and fix:** `TODO(live)` (status or error line from the log, cause, fix, and the log after the fix). If nothing failed, I will say so here.
-- **Results (for example Lambda logs):** `TODO(live)`
-- **Restoration before Advanced 2 (final plan line and `Using model:`):** `TODO(live)` (expected: `0 to add, 2 to change, 0 to destroy`, the IAM policy and the Lambda; and `Using model: us.amazon.nova-lite-v1:0`)
+- **Plan and apply for the switch:** `Plan: 0 to add, 2 to change, 0 to destroy.` In `aws_iam_role_policy.chat_lambda_bedrock` the actions `bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream` on `*` became `secretsmanager:GetSecretValue` on the one secret's ARN, and the `sts:AssumeRole` statement for the shared role was removed. In `aws_lambda_function.chat`, `source_code_hash` changed (`97za2F…` to `R/pAcA…`), `GEMINI_SECRET_ARN` was added, `MODEL_ID` became `gemini-3.5-flash-lite` and `SHARED_BEDROCK_ROLE_ARN` was removed. Nothing was destroyed. Apply: `Apply complete! Resources: 0 added, 2 changed, 0 destroyed.` (policy 1 s, Lambda 13 s).
+- **Results (Lambda logs):** direct test with the smallest request: the Momotaro story in three lines, `promptTokenCount` 13, `candidatesTokenCount` 84, `totalTokenCount` 97. Through the Lambda, both questions returned `200` with `Using model: gemini-3.5-flash-lite` and no `Switching` line (there is no shared role in this path). `tools/log_summary.py`: 2 invocations, 1 cold start of 3,283 ms, a warm call of 1,829 ms, input mean 16.5 and output mean 295.0 tokens, stop reasons `STOP` for the Momotaro answer and `MAX_TOKENS` for the long CDN answer (cut at the 512 limit, as with Nova), no handler errors. 20 sequential calls all returned `200`.
+- **Observed failure and evidence for its cause and fix:**
+  - **Failure:** with 15 calls at a time, many failed. 60 calls, 15 at once, no retries: **25 returned `200`, 32 returned `429`, 3 returned an error before the Lambda ran.** The logs show 32 handler `Error:` lines (`Gemini HTTP 429`) for the 32 failures, and the message begins "You exceeded your current quota, please check your plan and billing details."
+  - **Cause of the 429s:** Gemini's free-tier quota. Evidence: the same code returned `200` for 20 sequential calls and failed only when many requests arrived at once, so it is a rate limit and not a bug in the handler. The log shows the start of Google's message only (my handler logs 500 characters), so I could **not** confirm whether the quota is per minute or per day; a per-minute limit fits the pattern, but I did not prove it.
+  - **Cause of the other errors:** AWS refused them before the function ran. After the retry change the CLI printed `TooManyRequestsException`, and `aws lambda get-account-settings` showed my account allows **10** concurrent Lambda executions, below the 15 my test used. I did not capture the error text for the first run's 3 errors, so I think, but did not check, that they had the same cause.
+  - **Fix:** `GEMINI_MAX_ATTEMPTS = 3` (retry on 429, 500 and 503 with 1 s and 2 s waits). Plan: `0 to add, 1 to change, 0 to destroy`, only the Lambda code hash. Apply: 7 s. I waited 60 s and repeated the same burst.
+  - **After the fix:** 60 calls: **38 returned `200`, 17 `429`, 5 errors before the Lambda ran (`TooManyRequestsException`).** The log shows 25 first attempts failed, 20 second attempts, and 17 third attempts, so 5 calls recovered on the second try and 3 on the third, and 17 failed all three. Success went from 25 of 60 (42%) to 38 of 60 (63%).
+  - **Honest assessment:** the fix helps but does not solve it. All blocked callers retry at the same moment and collide again (retries need random jitter, which I did not build). It also makes failures slower: the median warm duration went from 89 ms (mostly fast failures) to 3,211 ms, so the two durations are not comparable. Real solutions are outside the code: a paid Gemini tier or a higher quota, a queue in front of the model, or fewer simultaneous callers.
+  - A mistake of mine in this test: my first attempt to read the quota detail used my own login to read the secret, so it sent an empty key and got 15 `403` responses. Those say nothing about Gemini.
+- **Restoration before Advanced 2 (final plan line and `Using model:`):** `git restore` of `index.py` and `lambda.tf` left `git status --short` empty, and I set `model_id` back to `us.amazon.nova-lite-v1:0`. Plan: `Plan: 0 to add, 2 to change, 0 to destroy.` (the Bedrock actions and the `sts:AssumeRole` statement came back; `GEMINI_SECRET_ARN` went away; `MODEL_ID` became `us.amazon.nova-lite-v1:0`; `SHARED_BEDROCK_ROLE_ARN` came back). Apply: `Apply complete! Resources: 0 added, 2 changed, 0 destroyed.` The next test returned `200`, and the log showed `Using model: us.amazon.nova-lite-v1:0` with the `Switching to the shared Bedrock role` line. `terraform plan` then said `No changes.` My first restore attempt printed `STOP` and applied nothing, because my safety check did not handle the colour codes in the plan file; I re-ran it with `-no-color`. I kept the Gemini secret until cleanup.
 
 ### Advanced 2
 
@@ -200,7 +226,7 @@ Start state: the Basic baseline (Nova Lite, `maxTokens` 512, `No changes.`).
 
 - **AI:** Claude (an AI assistant) read the slides, the course files and my Homework 1 to 6 folders; wrote the patches, tools, tests, `GUIDE.md` and the offline parts of this file; ran the 45 offline tests and the patch check in its own sandbox; and looked up the AWS prices (Bedrock, Lambda, API Gateway pricing pages, December 6, 2026). It had no access to my AWS account or to Gemini, so it ran nothing live. In 2-2 a second AI (the agent named above) did the deployment work under my approvals.
 - **Verified myself:** `TODO(live)` (everything I ran in my account, every plan I read before applying, the answers I read in the browser and in the saved canary files, the pricing pages I opened).
-- **Not verified by anyone yet:** that the Gemini request and response shapes match the live API (only the course text and fakes were used), and that `terraform validate` accepts the new Terraform (only an HCL syntax parse was run offline).
+- **Checked live, not only offline:** the Gemini request and response shapes work against the real API, and `terraform validate` accepted every change so far (it ran in the Codespace before each plan). What nobody has checked is how the free-tier quota is defined (per minute or per day).
 
 ### Observations and questions
 
@@ -209,7 +235,7 @@ Start state: the Basic baseline (Nova Lite, `maxTokens` 512, `No changes.`).
 
 ### Limitations
 
-- All live results are `TODO(live)` until I run them. The offline work cannot show that the plan counts, the log lines or the Gemini behavior are as predicted.
+- Live results for Advanced 2 and the cleanup are `TODO(live)` until I run them. Everything for Exercise, Basic, Implementation and Advanced 1 comes from my own runs, with one run per setting, so the timings are small samples.
 - The cost table uses assumed tokens in scenarios A to D; only scenario E uses my logs. The CloudWatch Logs rate was not re-checked and Nova Micro's rate comes from AWS's launch pricing as quoted by secondary sources.
 - The Implementation and Advanced 2-2 changes are small by design; they show the method, not a tuned system. One canary round is a small sample.
 - The shared Bedrock role is temporary and expires after the deadline; nothing here should be built on it later.
