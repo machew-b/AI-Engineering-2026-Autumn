@@ -103,7 +103,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("file", nargs="?", help="log text file (default: stdin)")
     args = parser.parse_args(argv)
-    handle = open(args.file, encoding="utf-8") if args.file else sys.stdin
+    handle = open(args.file, encoding="utf-8", errors="replace") if args.file else sys.stdin
     with handle:
         print(summarize(parse(handle)))
 
