@@ -73,5 +73,5 @@ Ratings and notes below are for the run with the original settings. TODO(live)
 
 ## Use of AI tools
 
-- Claude wrote the 22 questions and expected answers (from the English course repository), the scripts, tests and patches, the hypothesis above, and ran an offline rehearsal with a fake model ([`results/offline_checks.txt`](./results/offline_checks.txt)). The rehearsal numbers are not results.
+- Claude wrote the 22 questions and expected answers (from the English course repository), the scripts and patches, and the hypothesis above. It also rehearsed the scripts offline with a fake model; no numbers from that rehearsal appear here.
 - Who ran the live steps, who rated the answers, and what I checked myself: TODO(live)
