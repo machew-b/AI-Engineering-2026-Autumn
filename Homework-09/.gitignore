@@ -1,0 +1,14 @@
+# Raw runs hold answers and course-material excerpts (student-only). This repo is public.
+runs/
+traces*.jsonl
+*.sqlite
+*.zip
+*.pdf
+
+# Keys and environments
+.env
+.env.*
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
