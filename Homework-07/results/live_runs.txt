@@ -1,6 +1,6 @@
-Live output from my own AWS run for Homework 7 (GitHub Codespace on the course tag lec07-start, account issued by the course).
+Live output from my own AWS run for Homework 7 (GitHub Codespace on the course tag lec07-start, account issued by the course; later steps from my own PC).
 Everything here is redacted: no account ID, email, URL, password, key or token.
-TODO(live): this file is filled during the run; sections still marked TODO(live) are not done yet.
+All sections are filled from my own runs. The Cleanup section is my own report (see the note there).
 
 ======== Exercise STEP 3 to STEP 5 (December 7, 2026) ========
 $ terraform validate
@@ -137,14 +137,254 @@ $ aws logs tail ... --since 15m   (all six calls, timestamps UTC, long fields sh
 
 Browser check by me with maxTokens 128: the CDN answer ended in the middle of a sentence ("... It manages requests by routing them to the").
 
-======== Advanced 1: Gemini ========
-TODO(live)
+======== Advanced 1: Gemini (December 14 and 15, 2026) ========
+(The Gemini API key is never shown here. The first and second key were each pasted on a command line by mistake, so I treat them as exposed; both were deleted at cleanup.)
 
-======== Advanced 2-1: alias, canary, switch, rollback, drift ========
-TODO(live)
+$ curl .../models/gemini-3.5-flash-lite:generateContent  (smallest request, key from a hidden prompt)
+An elderly couple finds a magical baby boy born inside a giant peach whom they name Momotaro, or Peach Boy.
+As he grows up, Momotaro gathers a talking dog, monkey, and pheasant to travel to Ogre Island and defeat the evil demons.
+With the help of his animal friends, he successfully conquers the ogres, reclaims their stolen treasure, and returns home a hero.
+{'promptTokenCount': 13, 'candidatesTokenCount': 84, 'totalTokenCount': 97, ... 'serviceTier': 'standard'}
+(an earlier try with an empty key variable returned 403 PERMISSION_DENIED; that was my typing mistake)
 
-======== Advanced 2-2: agent reports ========
-TODO(live)
+$ aws secretsmanager create-secret --name simplechat/gemini-api-key --query Name --output text
+simplechat/gemini-api-key
 
-======== Cleanup ========
-TODO(live)
+$ git diff --stat
+ simplechat/lambda/index.py     | 315 +++++++++++++++++++-------------------
+ simplechat/terraform/lambda.tf |  27 +++----
+ 2 files changed, 155 insertions(+), 187 deletions(-)
+
+$ terraform plan   (account ID redacted, refresh lines omitted)
+  # aws_iam_role_policy.chat_lambda_bedrock will be updated in-place
+                          - "bedrock:InvokeModelWithResponseStream",
+                          - "bedrock:InvokeModel",
+                        ] -> "secretsmanager:GetSecretValue"
+                      ~ Resource = "*" -> "arn:aws:secretsmanager:us-east-1:<ACCOUNT_ID>:secret:simplechat/gemini-api-key-lzJ1IY"
+                  - { - Action = "sts:AssumeRole"  - Resource = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock" }
+  # aws_lambda_function.chat will be updated in-place
+      ~ source_code_hash = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM=" -> "R/pAcA9kqGTm3otKm7TkYk8mD1054F8Bx9yninvYXbU="
+              + "GEMINI_SECRET_ARN"       = "arn:aws:secretsmanager:us-east-1:<ACCOUNT_ID>:secret:simplechat/gemini-api-key-lzJ1IY"
+              ~ "MODEL_ID"                = "us.amazon.nova-lite-v1:0" -> "gemini-3.5-flash-lite"
+              - "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock" -> null
+Plan: 0 to add, 2 to change, 0 to destroy.
+
+$ terraform apply day7.tfplan
+aws_iam_role_policy.chat_lambda_bedrock: Modifications complete after 1s
+aws_lambda_function.chat: Modifications complete after 13s
+Apply complete! Resources: 0 added, 2 changed, 0 destroyed.
+
+$ ask "Tell me the story of Momotaro in three lines."   (through the Lambda)
+200 An elderly couple finds a magical baby boy born inside a giant peach whom they name Momotaro, or Peach Boy.
+Growing up strong and kind, he sets off for Onigashima (Demon Island) with a talking dog, monkey, and pheasant to defeat evil ogres.
+He triumphs over the demons, reclaims their stolen treasure, and returns home a hero to live happily with his parents.
+$ ask "Explain what a CDN, an API gateway and a Lambda function each do in a web app."
+200 In modern web applications, **CDNs**, **API Gateways**, and **Lambda functions** work together like the staff of a high-end restaurant: ... [cut]
+
+$ python3 tools/log_summary.py ~/adv1_logs.txt
+version $LATEST
+  invocations (REPORT lines): 2  (cold starts: 1)
+  model(s): gemini-3.5-flash-lite x2
+  warm duration ms: mean 1828.9, median 1828.9, max 1828.9
+  cold-start duration ms (excluded above): mean 3282.6
+  max memory used MB: 91
+  tokens per call: input mean 16.5, output mean 295.0 (from 2 model responses)
+  stop reasons: STOP x1, MAX_TOKENS x1
+  handler errors (lines with 'Error:'): 0
+
+$ 20 sequential calls ("Say hi number N")
+     20 200
+
+--- Burst 1: 60 calls, 15 at a time, GEMINI_MAX_ATTEMPTS = 1 (no retry) ---
+     25 200
+     32 429
+      3 ERR
+$ python3 tools/log_summary.py ~/adv1_logs.txt
+  invocations (REPORT lines): 58  (cold starts: 10)
+  warm duration ms: mean 761.1, median 89.0, max 6029.6
+  cold-start duration ms (excluded above): mean 2989.6
+  tokens per call: input mean 6.7, output mean 6.5 (from 26 model responses)
+  stop reasons: STOP x26
+  handler errors (lines with 'Error:'): 32
+log lines: "Gemini call failed (attempt 1/1): Gemini HTTP 429: {"  "code": 429,  "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits ..."   (the quota name is beyond the 500 characters the handler logs)
+
+--- Fix: GEMINI_MAX_ATTEMPTS = 3 ---
+$ terraform plan : source_code_hash "R/pAcA9k..." -> "Ft3AqyU1..."   Plan: 0 to add, 1 to change, 0 to destroy.
+$ terraform apply day7.tfplan : Modifications complete after 7s ; Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+
+--- Burst 2: 60 calls, 15 at a time, after sleep 60, GEMINI_MAX_ATTEMPTS = 3 ---
+     38 200
+     17 429
+      5 ERR  aws: [ERROR]: An error occurred (TooManyRequestsException) when calling the Invoke operat...
+$ python3 tools/log_summary.py ~/adv1_fix_logs.txt
+  invocations (REPORT lines): 52  (cold starts: 10)
+  warm duration ms: mean 2791.0, median 3210.9, max 6033.7
+  cold-start duration ms (excluded above): mean 5380.5
+  tokens per call: input mean 6.8, output mean 7.5 (from 35 model responses)
+  stop reasons: STOP x35
+  handler errors (lines with 'Error:'): 17
+     25 Gemini call failed (attempt 1/3)
+     20 Gemini call failed (attempt 2/3)
+     17 Gemini call failed (attempt 3/3)
+
+$ aws lambda get-account-settings --query AccountLimit...
+10      10        (concurrent executions: 10, unreserved: 10)
+
+$ aws secretsmanager get-secret-value --secret-id simplechat/gemini-api-key   (with my own Student login)
+aws: [ERROR]: An error occurred (AccessDeniedException) when calling the GetSecretValue operation: User ... is not authorized to perform: secretsmanager:GetSecretValue on resource: simplechat/gemini-api-key because no identity-based policy allows the secretsmanager:GetSecretValue action
+(so the key was empty in my direct test and Gemini answered 15 x 403; that run says nothing about Gemini)
+
+--- Restore Bedrock ---
+$ git restore simplechat/lambda/index.py simplechat/terraform/lambda.tf ; git status --short
+(no output)
+$ grep -n '^model_id' terraform.tfvars
+21:model_id = "us.amazon.nova-lite-v1:0"
+$ terraform plan  (redacted)
+  # aws_iam_role_policy.chat_lambda_bedrock will be updated in-place
+                          + "bedrock:InvokeModelWithResponseStream",
+                          + "bedrock:InvokeModel",
+                        + Action = "sts:AssumeRole"
+  # aws_lambda_function.chat will be updated in-place
+              - "GEMINI_SECRET_ARN"       = "arn:aws:secretsmanager:us-east-1:<ACCOUNT_ID>:secret:simplechat/gemini-api-key-lzJ1IY" -> null
+              ~ "MODEL_ID"                = "gemini-3.5-flash-lite" -> "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+(my first attempt printed "STOP: the plan differs" and applied nothing: my check missed the colour codes in the saved plan file)
+$ terraform show -no-color day7.tfplan | grep -E "^Plan" ; terraform apply -no-color day7.tfplan
+Plan: 0 to add, 2 to change, 0 to destroy.
+Apply complete! Resources: 0 added, 2 changed, 0 destroyed.
+$ ~/burst.sh 2 ; aws logs tail ... | grep -E "Using model|Switching|Bedrock response"
+200
+2026-12-15T12:46:44.602 [$LATEST] Using model: us.amazon.nova-lite-v1:0
+2026-12-15T12:46:45.971 [$LATEST] Switching to the shared Bedrock role (temporary, for lecture 7): arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-...
+2026-12-15T12:46:47.202 [$LATEST] Bedrock response: {"output": {"message": {"content": [{"text": "Hi there! It's great to meet you, Number 1. ...
+2026-12-15T12:47:30.943 [$LATEST] Using model: us.amazon.nova-lite-v1:0
+2026-12-15T12:47:31.927 [$LATEST] Bedrock response: {"output": {"message": {"content": [{"text": "Hi there! It's nice to see you again. ...
+$ terraform plan
+No changes. Your infrastructure matches the configuration.
+
+======== Advanced 2-1: alias, canary, switch, rollback, drift (December 19 and 20, 2026, from my PC) ========
+$ terraform plan   (PC, with the alias files applied, before starting)
+No changes. Your infrastructure matches the configuration.
+
+--- Alias introduced (done first, in the Codespace on December 15) ---
+  # aws_api_gateway_deployment.chatbot must be replaced
+  # aws_api_gateway_integration.chat_post will be updated in-place
+  # aws_api_gateway_stage.prod will be updated in-place
+  # aws_lambda_alias.live will be created
+  # aws_lambda_function.chat will be updated in-place
+  # aws_lambda_permission.api_gateway must be replaced
+Plan: 3 to add, 3 to change, 2 to destroy.
+Apply complete! Resources: 3 added, 3 changed, 2 destroyed.
+latest version: 1    alias: {"Version": "1", "Routing": null}
+
+--- Blue baseline, long question, 10 calls through the alias (version 1) ---
+calls per ExecutedVersion: 10 1
+  warm duration ms: mean 3421.0, median 3385.1, max 4141.4 ; cold-start mean 8954.7
+  tokens per call: input mean 20.0, output mean 512.0 ; stop reasons: max_tokens x10 ; errors 0
+  sentences per answer: mean 24.7, max 31
+(Blue fails criterion 3 on this question, so the canary question was changed before any Green deployment.)
+
+--- Blue baseline, short question "In one paragraph, what does a CDN do in a web app?", 10 calls ---
+calls per ExecutedVersion: 10 1
+version 1: 10 invocations, warm median 1100.1 ms (mean 1082.2, max 1386.5), cold start 2981.3 ms
+  tokens per call: input mean 14.0, output mean 131.7 ; stop reasons: end_turn x10 ; errors 0 ; answers mean 4.1 sentences, max 5
+
+--- Green change: model_id micro, stable_version "1", canary_weight 0.1 ---
+5:model_id = "us.amazon.nova-micro-v1:0"
+6:stable_version = "1"
+7:canary_weight  = 0.1
+  # aws_lambda_alias.live will be updated in-place   + routing_config { + additional_version_weights = (known after apply) }
+  # aws_lambda_function.chat will be updated in-place   ~ "MODEL_ID" = "us.amazon.nova-lite-v1:0" -> "us.amazon.nova-micro-v1:0"
+Plan: 0 to add, 2 to change, 0 to destroy.
+Apply complete! Resources: 0 added, 2 changed, 0 destroyed.
+latest version: 2    alias: {"Version": "1", "Routing": {"AdditionalVersionWeights": {"2": 0.1}}}
+
+--- Canary: 75 calls through the alias, short question ---
+calls per ExecutedVersion: 66 1 / 9 2
+(log_summary first crashed on a curly apostrophe in the Windows-encoded log; the log was converted with iconv -f CP1252 -t UTF-8)
+version 1: invocations 66 (cold 0), model nova-lite x66, warm mean 1087.9 / median 1076.2 / max 1467.2 ms
+  tokens per call: input mean 14.0, output mean 131.1 ; stop reasons: end_turn x66 ; handler errors 0
+version 2: invocations 9 (cold 1), model nova-micro x9, warm mean 703.6 / median 702.3 / max 779.6 ms ; cold-start mean 3385.0 ms
+  tokens per call: input mean 14.0, output mean 133.4 ; stop reasons: end_turn x9 ; handler errors 0
+answer_check: version 1: 66 calls, 0 failed, sentences mean 4.1 max 6 ; version 2: 9 calls, 0 failed, sentences mean 3.9 max 4
+Verdict by the four criteria in order: pass, pass (702 ms against a limit of about 2150 ms), pass, pass (9 samples). Decision: switch.
+
+--- Switch ---
+  # aws_lambda_alias.live will be updated in-place   ~ function_version = "1" -> "2"   - routing_config {
+Plan: 0 to add, 1 to change, 0 to destroy.
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+alias: {"Version": "2", "Routing": null}    calls per ExecutedVersion: 10 2
+
+--- Rollback (timed) ---
+      ~ function_version = "2" -> "1"
+Plan: 0 to add, 1 to change, 0 to destroy.
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+calls per ExecutedVersion: 1 1
+apply only: 11 s | plan + apply: 28 s | start to first version-1 call: 39 s
+calls per ExecutedVersion: 10 1
+alias: {"Version": "1", "Routing": null}
+
+--- Drift ---
+$ aws lambda update-alias --function-name simplechat-chat --name live --function-version 2 --query FunctionVersion --output text
+2
+calls per ExecutedVersion: 3 2
+$ terraform plan
+  # aws_lambda_alias.live will be updated in-place   ~ function_version = "2" -> "1"
+Plan: 0 to add, 1 to change, 0 to destroy.
+$ terraform apply day7.tfplan  -> Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+calls per ExecutedVersion: 3 1
+No changes. Your infrastructure matches the configuration.
+
+--- Reset before 2-2 (model_id Nova Lite, canary_weight 0, stable_version "1") ---
+  # aws_lambda_function.chat will be updated in-place   ~ "MODEL_ID" = "us.amazon.nova-micro-v1:0" -> "us.amazon.nova-lite-v1:0"
+Plan: 0 to add, 1 to change, 0 to destroy.
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+latest version: 3 ; No changes. ; calls per ExecutedVersion: 2 1
+answer_check on 2 "Hello" answers (version 1): mean 4.5 sentences, both over 2 sentences
+
+======== Advanced 2-2: agent run (December 20, 2026; Copilot agent mode, Manual permissions) ========
+Agent summaries as shown in the chat (I copied the numbers; account IDs were not in them):
+
+First canary (INVALID: the question reached the Lambda as one word):
+  60 calls: 54 on version 1, 6 on version 4
+  Blue v1: 0 failures, warm median 2321.9 ms, stop reasons max_tokens 48 / end_turn 6, answers mean 27.6 sentences (max 49)
+  Green v4: 0 failures, warm median 425.5 ms, end_turn 6, answers mean 1.3 sentences (max 2)
+  Agent verdict: fail on relevance (all six Green answers were requests for clarification); recommendation: rollback
+My check of the deployed code of each version (zip downloaded with aws lambda get-function):
+  version 1: system line present = False
+  version 3: system line present = False
+  version 4: system line present = True  ('"system": [{"text": "Answer in at most two sentences."}],')
+  index.py on disk, line 193: "system": [{"text": "Answer in at most two sentences."}],
+Log lines for version 4 (filtered, no answer text):
+  Processing message: Explain
+  Calling Bedrock invoke_model API with payload: {"system": [{"text": "Answer in at most two sentences."}], "messages": [{"role": "user", "content": [{"text": "Explain"}]}], "inferenceConfig": {"maxTokens": 512, ...}}
+Six Green answers (first 170 characters of each), all generic:
+  "I'm here to assist with any questions or topics you have. How can I help you today?" / "Please provide more context or specify the topic you need explained." / "Can you please specify what you need an explanation for?" ...
+The agent's rollback plan (0 to add, 1 to change, 0 to destroy, only the alias) was NOT applied; I told it to discard the plan.
+
+Second canary (valid):
+  my check: 60 "Processing message: Explain what a CDN, an API gateway and a Lambda function each do in a web app." lines
+  60 calls: 55 on version 1, 5 on version 4
+  Blue v1: 0 failures, warm median 2607.6 ms (54 warm, 1 cold), max_tokens 55, answers mean 27.4 sentences (max 38)
+  Green v4: 0 failures, 0 Error lines, warm median 521.6 ms (4 warm, 1 cold), end_turn 5, answers mean 1.0 sentences
+  Green answer examples (the agent read all five): "A CDN caches content for faster delivery, an API gateway manages and secures API requests, and a Lambda function executes code in response to events." (and four similar one-sentence answers)
+  Verdict by the four criteria in order: pass, pass (0.20 x Blue), pass, pass (5 samples). Recommendation: switch.
+
+Switch plan (agent): 0 additions, 1 in-place change, 0 deletions: aws_lambda_alias.live primary version 1 -> 4, canary weight removed; terraform.tfvars stable_version "4", canary_weight 0.
+First apply attempt: stopped before changing anything: "failed to refresh cached SSO token" (my sign-in had expired). I signed in again; the agent retried the same plan:
+  Apply complete! Resources: 0 added, 1 changed, 0 destroyed.   (per the agent's report)
+My check after the switch:
+  alias: {"Version": "4", "Routing": null}    calls per ExecutedVersion: 5 4
+  two sample answers: "A CDN accelerates content delivery, an API gateway manages and secures API requests, and a Lambda function executes code in response to events without server management." / (a similar one-sentence answer)
+  terraform plan: No changes. Your infrastructure matches the configuration.
+Agent statistics: "Completed 114 steps in 25m 7s".
+Rule breaks by the agent (see answer.md): version 3 proposed as Green; rm on $HOME/.bash_profile (second attempt deleted the 99-byte Git for Windows startup file); wrong folder name in a report; unverified canary and a confident "fail"; tfvars edit that did not match the deployed state.
+
+======== Cleanup (December 20, 2026) ========
+$ terraform plan -destroy   (account ID redacted; the preview lists only resources of this app)
+  # aws_api_gateway_authorizer.cognito will be destroyed ... (37 resources: API Gateway 17 including the stage and deployment, CloudFront 2, S3 8, Cognito 3, IAM and Lambda 6 including the alias, log group 1)
+Plan: 0 to add, 0 to change, 37 to destroy.
+
+I then ran terraform destroy, deleted the Terraform state bucket with the course script, deleted the Gemini secret, and ran a check that listed Lambda functions, API Gateway APIs, CloudFront distributions, Cognito user pools, Secrets Manager secrets, simplechat S3 buckets and the Lambda log group: nothing was left. I also deleted both Gemini API keys in Google AI Studio and the Codespace.
+These outputs contain my AWS account ID, so I did not share them with the AI assistant and they are not pasted here; this section is my own report.
+
