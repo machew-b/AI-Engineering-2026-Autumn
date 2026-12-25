@@ -31,7 +31,7 @@ This section tracks the assigned homework tasks and their current status through
 | [Homework 06](./Homework-06) | External System Integration: Tools, MCP, and A2A / Introduction to Final Assignment | Finished | November 30, 2026 |
 | [Homework 07](./Homework-07) | Cloud Infrastructure, Deployment, and Scaling | Finished | December 20, 2026 |
 | [Homework 08](./Homework-08) | MLOps and Model Lifecycle Management | Pending | December 14, 2026 |
-| [Homework 09](./Homework-09) | Continuous Improvement 1: Data and Prompt Engineering | In Progress | December 21, 2026 |
+| [Homework 09](./Homework-09) | Continuous Improvement 1: Data and Prompt Engineering | Finished | December 22, 2026 |
 | [Homework 10](./Homework-10) | Continuous Improvement 2: System Design, Latency, and Cost Optimization | Pending | December 28, 2026 |
 | [Homework 11](./Homework-11) | AI Adoption and Implementation in Practice | Pending | January 04, 2027 |
 | [Homework 12](./Homework-12) | Security and Privacy | Pending | January 11, 2027 |

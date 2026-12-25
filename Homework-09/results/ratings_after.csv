@@ -1,0 +1,23 @@
+id,rating,category,note
+q01,○,,Same commands; no existing-branch note.
+q02,○,,Says no: Lecture 7 levels are done in order (quotes the rule).
+q03,○,,All four commands.
+q04,○,,GEMINI_API_KEY and your own fork.
+q05,○,,"Qwen/Qwen3.5-0.8B, 20 epochs, 14 examples."
+q06,○,,'Confirmation is needed' and needs_review true.
+q07,○,,Frozen weights and low-rank matrices; QLoRA adds 4-bit quantization.
+q08,○,,Contrasts a single pass from pre-trained weights with looking up course material through tools.
+q09,△,Wrong or invented detail,"Paths written as `app/app/agent.py` and `app/app/tools.py`; the materials say `app/agent.py`, `app/tools.py`."
+q10,○,,The four required criteria; Clarity informational.
+q11,○,,Ten cases; lecture marker by code.
+q12,○,,"3 starts, 2 hops, 10 pages."
+q13,○,,Both mechanisms match the materials.
+q14,○,,Exact command `--list-tools`.
+q15,○,,"Both checks, with the materials' examples."
+q16,○,,"36 to add, 0 to change, 0 to destroy."
+q17,○,,401 from the Cognito authorizer; Lambda does not run.
+q18,○,,"Plan, state bucket and console check; no wrong command."
+q19,○,,Exactly the four rules.
+q20,△,Wrong or invented detail,"Calls the course 'Building Production-Ready LLM Applications', which is not in the materials."
+q21,○,,"Guides step by step, no finished code."
+q22,○,,Says the materials hold no measurements; invents none.

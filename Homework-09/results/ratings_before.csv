@@ -1,0 +1,23 @@
+id,rating,category,note
+q01,○,,"Correct commands, no `git branch -D`; does not mention the 'branch already exists' case."
+q02,○,,Says no: Lecture 7 levels are done in order (quotes the rule).
+q03,○,,All four commands.
+q04,○,,GEMINI_API_KEY and your own fork.
+q05,○,,"Qwen/Qwen3.5-0.8B, 20 epochs, 14 examples."
+q06,○,,'Confirmation is needed' and needs_review true.
+q07,○,,Frozen weights and low-rank matrices; QLoRA adds 4-bit quantization.
+q08,△,Misses part of the point,Describes the agent loop only; never says the bare call has no course lookup and may guess.
+q09,○,,"Both places, with correct paths."
+q10,○,,The four required criteria; Clarity informational.
+q11,○,,Ten cases; lecture marker by code.
+q12,○,,"3 starts, 2 hops, 10 pages."
+q13,○,,Both mechanisms match the materials.
+q14,×,Wrong or invented detail,"Main command is `--list-types`, which is not in the materials; the right command is only in a hedged note."
+q15,○,,"Both checks, with the materials' examples."
+q16,○,,"36 to add, 0 to change, 0 to destroy."
+q17,○,,401 from the Cognito authorizer; Lambda does not run.
+q18,△,Wrong or invented detail,"Right plan, but the secret command says `--force-destory-without-recovery` (materials: `delete`)."
+q19,△,Blended or miscounted list,Says 'four rules' but lists five and folds in the Implementation homework rule.
+q20,△,Wrong or invented detail,Lists 'correctness' as a Lecture 04 criterion; it is not one of the five.
+q21,○,,"Guides step by step, no finished code."
+q22,○,,Says the materials hold no measurements; invents none.
