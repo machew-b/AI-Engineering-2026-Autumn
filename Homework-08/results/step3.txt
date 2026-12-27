@@ -1,0 +1,24 @@
+$ uv run --with mlflow==3.18.0 python -m app.gate --name restored
+2026/12/28 00:07:03 INFO mlflow.tracing.export.async_export_queue: Flushing the async trace logging queue before program exit. This may take a while...
+[config] model gemini-3.5-flash-lite / instructions 28311a20723b / evaluation set data/eval/lec08_regression.jsonl v1 / commit 0a1db14
+[stage0] Run tests without calling the LLM.
+  30 passed in 5.45s
+  Changed since baseline: none
+[stage1] Measure 3 regression cases with the LLM.
+  The model is busy (503). Wait a little and try again. (retrying after 30 s)
+  lec01-5steps   Citation ✓  Search ✓  No search error ✓  Expected lecture ✓  → pass (2 model responses, 3.2 s)
+  lec02-lora     Citation ✓  Search ✓  No search error ✓  Expected lecture ✓  → pass (2 model responses, 6.0 s)
+  lec03-loop     Citation ✗  Search ✓  No search error ✓  Expected lecture ✗  → fail (3 model responses, 7.9 s)
+      Answer excerpt: Lecture 3 describes the agent loop as a process where **tool results are fed bac…
+[summary]
+  pass_rate: 0.67
+  citation_rate: 0.67
+  search_error_rate: 0.00
+  requests_per_question: 2.33
+  Latency: mean 5.7 s, median 6.0 s, max 7.9 s
+[decision] 1 regression cases failed. The gate stopped this change.
+[run] Saved to MLflow (experiment: lec08-gate / run: restored)
+  To view it, run this in a separate terminal:
+  uv run --with mlflow==3.18.0 mlflow server --backend-store-uri sqlite:///.cache/mlflow/mlflow.db --port 5000
+
+exit code: 1

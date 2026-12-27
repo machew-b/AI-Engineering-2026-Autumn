@@ -1,0 +1,49 @@
+GitHub Actions runs on pull request #1 in my fork (lec08-gate-test -> lec08)
+https://github.com/machew-b/lecture-ai-engineering-2026-en/pull/1
+
+Run IDs, commits, conclusions and times were checked with the public GitHub API.
+The Stage 1 lines were transcribed by Claude from my screenshots of the logs.
+
+== Run 52136165725: citation line removed
+https://github.com/machew-b/lecture-ai-engineering-2026-en/actions/runs/52136165725
+commit e84e44b, 2026-12-27T16:16:01Z (December 28, 00:16 UTC+8), conclusion: failure (job took 27 s)
+
+[config] model gemini-3.5-flash-lite / instructions 189ff346c6ad / evaluation set data/eval/lec08_regression.jsonl v1 / commit 686552f
+[stage0] Run tests without calling the LLM.
+  30 passed, 1 warning in 2.79s
+  Changed since baseline: Instructions
+[stage1] Measure 3 regression cases with the LLM.
+  lec01-5steps   Citation ✗  Search ✓  No search error ✓  Expected lecture ✗  → fail (2 model responses, 1.7 s)
+  lec02-lora     Citation ✗  Search ✓  No search error ✓  Expected lecture ✗  → fail (2 model responses, 1.7 s)
+  lec03-loop     Citation ✗  Search ✓  No search error ✓  Expected lecture ✗  → fail (3 model responses, 2.8 s)
+[summary]
+  pass_rate: 0.00
+  citation_rate: 0.00
+  search_error_rate: 0.00
+  requests_per_question: 2.33
+  Latency: mean 2.1 s, median 1.7 s, max 2.8 s
+[decision] 3 regression cases failed. The gate stopped this change.
+Error: Process completed with exit code 1.
+
+== Run 52136406114: after git revert
+https://github.com/machew-b/lecture-ai-engineering-2026-en/actions/runs/52136406114
+commit 9482661, 2026-12-27T16:17:56Z (December 28, 00:17 UTC+8), conclusion: success (job took 2 min 11 s)
+
+[config] model gemini-3.5-flash-lite / instructions 28311a20723b / evaluation set data/eval/lec08_regression.jsonl v1 / commit 371e217
+[stage0] Run tests without calling the LLM.
+  30 passed, 1 warning in 2.36s
+  Changed since baseline: none
+[stage1] Measure 3 regression cases with the LLM.
+  lec01-5steps   Citation ✓  Search ✓  No search error ✓  Expected lecture ✓  → pass (2 model responses, 7.5 s)
+  The model is busy (503). Wait a little and try again. (retrying after 30 s)
+  lec02-lora     Citation ✓  Search ✓  No search error ✓  Expected lecture ✓  → pass (2 model responses, 1.9 s)
+  The model is busy (503). Wait a little and try again. (retrying after 30 s)
+  The model is busy (503). Wait a little and try again. (retrying after 30 s)
+  lec03-loop     Citation ✓  Search ✓  No search error ✓  Expected lecture ✓  → pass (3 model responses, 4.3 s)
+[summary]
+  pass_rate: 1.00
+  citation_rate: 1.00
+  search_error_rate: 0.00
+  requests_per_question: 2.33
+  Latency: mean 4.6 s, median 4.3 s, max 7.5 s
+[decision] All regression cases passed.

@@ -5,7 +5,6 @@
     uv run python <path to>/hw08.py workflow   # Advanced: add the Actions workflow to lec08
     uv run python <path to>/hw08.py trial      # Advanced: push a branch that must fail the gate
     uv run python <path to>/hw08.py restore    # Advanced: revert it and push again
-    uv run python <path to>/hw08.py collect    # Advanced: save the Actions results
 
 Works on Windows (Git Bash) and Linux. Results go to lectures/08/results/.
 No API key or full answer is written there.
@@ -16,8 +15,6 @@ import os
 import re
 import subprocess
 import sys
-import urllib.error
-import urllib.request
 from pathlib import Path
 
 ROOT = Path.cwd()
@@ -182,37 +179,6 @@ def restore() -> None:
     print("Reverted and pushed. Wait for the check on the pull request to run again.")
 
 
-def api(path: str, raw: bool = False):
-    """GitHub REST API with the Codespaces token. The token is not sent to the log download host."""
-    req = urllib.request.Request("https://api.github.com" + path)
-    if os.environ.get("GITHUB_TOKEN"):
-        req.add_unredirected_header("Authorization", "Bearer " + os.environ["GITHUB_TOKEN"])
-    with urllib.request.urlopen(req, timeout=60) as res:
-        body = res.read().decode("utf-8", "replace")
-    return body if raw else json.loads(body)
-
-
-def collect() -> None:
-    slug = repo_slug()
-    runs = api(f"/repos/{slug}/actions/runs?branch={TRIAL}")["workflow_runs"]
-    if not runs:
-        sys.exit("No Actions runs found for the trial branch yet.")
-    OUT.mkdir(parents=True, exist_ok=True)
-    keep = re.compile(r"\[config\]|\[stage|passed|failed|Changed since|lec0\d-|citation_rate|"
-                      r"pass_rate|\[decision\]|Stage 1 skipped|exit code")
-    for r in sorted(runs, key=lambda x: x["created_at"]):
-        lines = [r["html_url"], f"conclusion: {r['conclusion']}", f"commit: {r['head_sha']}", ""]
-        for job in api(f"/repos/{slug}/actions/runs/{r['id']}/jobs")["jobs"]:
-            lines += [f"step: {s['name']} -> {s['conclusion']}" for s in job["steps"]]
-            try:
-                text = api(f"/repos/{slug}/actions/jobs/{job['id']}/logs", raw=True)
-                lines += [""] + [x.split(" ", 1)[-1] for x in text.splitlines() if keep.search(x)]
-            except urllib.error.URLError as e:
-                lines += [f"(log not downloaded: {e}; copy it from the Details page)"]
-        (OUT / f"actions_{r['id']}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-        print(f"{r['created_at']}  {r['conclusion'] or r['status']}  {r['html_url']}")
-
-
 def publish() -> None:
     if branch() != "lec08":
         sh("git", "switch", "lec08")
@@ -224,7 +190,7 @@ def publish() -> None:
 
 
 if __name__ == "__main__":
-    commands = {f.__name__: f for f in (exercise, export, workflow, trial, restore, collect, publish)}
+    commands = {f.__name__: f for f in (exercise, export, workflow, trial, restore, publish)}
     if len(sys.argv) != 2 or sys.argv[1] not in commands:
         sys.exit(__doc__)
     os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")

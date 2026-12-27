@@ -1,0 +1,52 @@
+$ uv run --with mlflow==3.18.0 python -m app.gate --name step1
+Downloading pyarrow (27.7MiB)
+Downloading scipy (35.0MiB)
+Downloading databricks-sdk (1.4MiB)
+Downloading pillow (6.9MiB)
+Downloading mlflow-skinny (4.2MiB)
+Downloading matplotlib (8.9MiB)
+Downloading numpy (12.0MiB)
+Downloading pandas (10.2MiB)
+Downloading scikit-learn (8.2MiB)
+Downloading mlflow (12.0MiB)
+Downloading sqlalchemy (2.3MiB)
+Downloading mlflow-tracing (2.0MiB)
+Downloading fonttools (2.8MiB)
+ Downloaded databricks-sdk
+ Downloaded mlflow-tracing
+ Downloaded sqlalchemy
+ Downloaded fonttools
+ Downloaded mlflow-skinny
+ Downloaded pillow
+ Downloaded scikit-learn
+ Downloaded matplotlib
+ Downloaded pandas
+ Downloaded mlflow
+ Downloaded numpy
+ Downloaded pyarrow
+ Downloaded scipy
+Installed 91 packages in 8.99s
+2026/12/28 00:04:08 INFO mlflow.store.db.utils: Creating initial MLflow database tables...
+2026/12/28 00:04:08 INFO mlflow.store.db.utils: Updating database tables
+2026/12/28 00:05:11 INFO mlflow.tracing.export.async_export_queue: Flushing the async trace logging queue before program exit. This may take a while...
+[config] model gemini-3.5-flash-lite / instructions 28311a20723b / evaluation set data/eval/lec08_regression.jsonl v1 / commit 0a1db14
+[stage0] Run tests without calling the LLM.
+  30 passed in 7.18s
+  Changed since baseline: none
+[stage1] Measure 3 regression cases with the LLM.
+  lec01-5steps   Citation ✓  Search ✓  No search error ✓  Expected lecture ✓  → pass (2 model responses, 3.3 s)
+  lec02-lora     Citation ✓  Search ✓  No search error ✓  Expected lecture ✓  → pass (2 model responses, 2.9 s)
+  The model is busy (503). Wait a little and try again. (retrying after 30 s)
+  lec03-loop     Citation ✓  Search ✓  No search error ✓  Expected lecture ✓  → pass (3 model responses, 7.3 s)
+[summary]
+  pass_rate: 1.00
+  citation_rate: 1.00
+  search_error_rate: 0.00
+  requests_per_question: 2.33
+  Latency: mean 4.5 s, median 3.3 s, max 7.3 s
+[decision] All regression cases passed.
+[run] Saved to MLflow (experiment: lec08-gate / run: step1)
+  To view it, run this in a separate terminal:
+  uv run --with mlflow==3.18.0 mlflow server --backend-store-uri sqlite:///.cache/mlflow/mlflow.db --port 5000
+
+exit code: 0

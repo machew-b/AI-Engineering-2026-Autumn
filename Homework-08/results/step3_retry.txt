@@ -1,0 +1,20 @@
+2026/12/28 00:09:43 INFO mlflow.tracing.export.async_export_queue: Flushing the async trace logging queue before program exit. This may take a while...
+[config] model gemini-3.5-flash-lite / instructions 28311a20723b / evaluation set data/eval/lec08_regression.jsonl v1 / commit 0a1db14
+[stage0] Run tests without calling the LLM.
+  30 passed in 5.42s
+  Changed since baseline: none
+[stage1] Measure 3 regression cases with the LLM.
+  lec01-5steps   Citation ✓  Search ✓  No search error ✓  Expected lecture ✓  → pass (2 model responses, 3.7 s)
+  lec02-lora     Citation ✓  Search ✓  No search error ✓  Expected lecture ✓  → pass (2 model responses, 2.8 s)
+  The model is busy (503). Wait a little and try again. (retrying after 30 s)
+  lec03-loop     Citation ✓  Search ✓  No search error ✓  Expected lecture ✓  → pass (3 model responses, 9.1 s)
+[summary]
+  pass_rate: 1.00
+  citation_rate: 1.00
+  search_error_rate: 0.00
+  requests_per_question: 2.33
+  Latency: mean 5.2 s, median 3.7 s, max 9.1 s
+[decision] All regression cases passed.
+[run] Saved to MLflow (experiment: lec08-gate / run: restored)
+  To view it, run this in a separate terminal:
+  uv run --with mlflow==3.18.0 mlflow server --backend-store-uri sqlite:///.cache/mlflow/mlflow.db --port 5000
