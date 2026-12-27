@@ -1,0 +1,13 @@
+# Local MLflow records and Gate results with full answers (student-only course content)
+.cache/
+mlflow.db
+gate_result.json
+*.pdf
+
+# Keys and environments
+.env
+.env.*
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc

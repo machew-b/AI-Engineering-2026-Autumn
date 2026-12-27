@@ -1,0 +1,48 @@
+Offline checks for Homework 08, run by Claude on December 26, 2026.
+Course repo matsuolab/lecture-ai-engineering-2026-en, main at 0a1db14.
+Stage 0 only: no LLM was called and no API key was used. These are NOT live gate results.
+
+== A: unchanged
+[config] model gemini-3.5-flash-lite / instructions 28311a20723b / evaluation set data/eval/lec08_regression.jsonl v1 / commit 0a1db14
+[stage0] Run tests without calling the LLM.
+  30 passed in 2.45s
+  Changed since baseline: none
+[decision] Stage 0 passed (stage 1 was skipped).
+exit code: 0
+
+== B: citation line removed
+[config] model gemini-3.5-flash-lite / instructions 189ff346c6ad / evaluation set data/eval/lec08_regression.jsonl v1 / commit 0a1db14 (uncommitted changes)
+[stage0] Run tests without calling the LLM.
+  30 passed in 2.30s
+  Changed since baseline: Instructions
+[decision] Stage 0 passed (stage 1 was skipped).
+exit code: 0
+
+== C: regression set cut from 3 cases to 1
+[config] model gemini-3.5-flash-lite / instructions 28311a20723b / evaluation set data/eval/lec08_regression.jsonl v1 / commit 0a1db14 (uncommitted changes)
+[stage0] Run tests without calling the LLM.
+  30 passed in 2.31s
+  Changed since baseline: Evaluation set
+[decision] Stage 0 passed (stage 1 was skipped).
+exit code: 0
+
+== D: citation rule forced to True, tests untouched
+  2 failed, 28 passed in 2.36s
+        assert not r["passed"]
+FAILED tests/test_gate.py::test_citation_rule - assert (not True)
+FAILED tests/test_gate.py::test_case_fails_without_citation - assert (not True)
+2 failed, 28 passed in 2.36s
+[decision] Stage 0 failed. Stage 1 was skipped.
+
+== E: which strings the CITATION pattern accepts
+'Lecture 2 · PDF p.52' True
+'Lecture 2 · translated PDF, p. 52' True
+'Lecture 2 materials, p.52' False
+'(p. 52)' False
+'Lecture 2 · PDF p.99999' True
+
+== F: unchanged code, cloned with core.autocrlf=true (Windows line endings), December 27, 2026
+[config] model gemini-3.5-flash-lite / instructions 28311a20723b / evaluation set data/eval/lec08_regression.jsonl v1 / commit 0a1db14
+  30 passed in 2.62s
+  Changed since baseline: Evaluation set
+[decision] Stage 0 passed (stage 1 was skipped).

@@ -1,0 +1,6 @@
+# Proposed: changes to the gate or its test data need the owner's review.
+# Takes effect only together with branch protection ("Require review from Code Owners").
+/.github/            @machew-b
+/app/gate.py         @machew-b
+/data/eval/          @machew-b
+/tests/test_gate.py  @machew-b
