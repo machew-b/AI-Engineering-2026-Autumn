@@ -10,7 +10,7 @@ Level attempted: **Advanced** (Advanced 1 and Advanced 2, after Basic and Implem
 ## Exercise
 
 The exercise deploys the course's `simplechat` app (CloudFront, S3, Cognito, API Gateway, Lambda, Bedrock Nova Lite, CloudWatch Logs) to my own AWS account with Terraform, after reading the plan.
-The Preparation and STEP 6 of the slides (Sync fork, the `lec07` branch, the pull request) are done in a fork of the course repo in Codespaces for the AWS work only; the write-up is submitted from this standalone repo's `main`, as in Homeworks 1 to 6.
+The Preparation and STEP 6 of the slides (Sync fork, the `lec07` branch, the pull request) are done in a fork of the course repo in Codespaces for the AWS work only; the write-up is submitted from this standalone repo's `main`.
 The course files were used at the tag `lec07-start` (commit `b2da2ad`); its `simplechat` and `lectures/07` files are identical to the newest course commit I looked at (`5457dff`).
 No account ID, email address, public URL, password or key is in this folder; `tools/check_submission.py` checks that before I push.
 
@@ -157,7 +157,7 @@ No account ID, email address, public URL, password or key is in this folder; `to
 
 ### Advanced 1
 
-- **Provider and model:** Gemini API, `gemini-3.5-flash-lite` (the model the course names). It answered every time I called it directly and through the Lambda, so I did not need the fallback `gemini-3.1-flash-lite` from Homework 6.
+- **Provider and model:** Gemini API, `gemini-3.5-flash-lite` (the model the course names). It answered every time I called it directly and through the Lambda, so I did not need the fallback `gemini-3.1-flash-lite`.
 - **API details** (the Bedrock column is from the original `index.py`; the Gemini column is from the course text and my code, and the live run confirmed that the request and response shapes work):
 
 | Contract | Bedrock (before) | Gemini (after) |
@@ -245,7 +245,7 @@ Start state: the Basic baseline (Nova Lite, `maxTokens` 512, `No changes.`). The
 
 ### Where I used AI and what I verified myself
 
-- **AI (planning and tooling):** Claude (an AI assistant) read the slides, the course files and my Homework 1 to 6 folders; wrote the patches, helper tools, tests and the offline parts of this file; ran the 45 offline tests and the patch check in its own sandbox; looked up the AWS prices (December 6, 2026); and then guided me step by step through the live run, reading the screenshots and logs I sent and writing the results into this repo. It had no access to my AWS account or to Gemini, so it ran nothing live. It made mistakes that I or it caught: it first told me the long Blue answers proved the question had reached the Lambda (wrong, a one-word prompt also gets a long answer); it misread an empty `git diff` (I had run it from the wrong folder) as the line missing; its first restore safety check failed on colour codes in a saved plan; and its first parallel burst of 15 calls was above my account's 10 concurrent Lambda executions. In 2-2 a second AI, the Copilot agent described above, did the deployment work under my approvals.
+- **AI (planning and tooling):** Claude (an AI assistant) read the slides and the course files; wrote the patches, helper tools, tests and the offline parts of this file; ran the 45 offline tests and the patch check in its own sandbox; looked up the AWS prices (December 6, 2026); and then guided me step by step through the live run, reading the screenshots and logs I sent and writing the results into this repo. It had no access to my AWS account or to Gemini, so it ran nothing live. It made mistakes that I or it caught: it first told me the long Blue answers proved the question had reached the Lambda (wrong, a one-word prompt also gets a long answer); it misread an empty `git diff` (I had run it from the wrong folder) as the line missing; its first restore safety check failed on colour codes in a saved plan; and its first parallel burst of 15 calls was above my account's 10 concurrent Lambda executions. In 2-2 a second AI, the Copilot agent described above, did the deployment work under my approvals.
 - **Verified myself:** I ran every command in my own account and read every plan before approving or applying it. I read the answers in the browser and in the saved canary files, I checked the log text that the Lambda actually received after the first 2-2 canary, I checked the deployed code of each Lambda version for the system prompt, and I checked the alias and `terraform plan` after every change. The AWS prices come from the pricing pages that Claude's search returned on December 6, 2026; I did not open them myself.
 - **Checked live, not only offline:** the Gemini request and response shapes work against the real API, and `terraform validate` accepted every change (it ran before each plan). What nobody has checked is how the free-tier quota is defined (per minute or per day).
 
